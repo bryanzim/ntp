@@ -1,4 +1,8 @@
 ---
+---
+* [Bug 4023] Enable building with OpenSSL 4.0 while remaining
+             compatible with OpenSSL 3. Use ASN1_TIME_to_tm() and
+             ASN1_STRING accessors for opaque ASN1 types.
 
 * [Bug 3972] ntpq -c ifstats "Warning: incomplete row with 0 (of 12) fields"
              reported spuriously if interface 0 is gone. <hart@ntp.org>
@@ -9,6 +13,7 @@
 * [Bug 3965] Avoid SHAKE128 in unit tests after OpenSSL 3.4 incompatible
              change. <hart@ntp.org>
 * [Bug 3960] Remove duplicate ntp.conf.def content, reported by
+             Ulrich Windl. <stenn@ntp.org>
              Ulrich Windl. <stenn@ntp.org>
 * [Bug 3958] 4.2.8p18 can't reach servers on an IPv6-Only host.
              <hart@ntp.org> Reported by Cy Schubert on behalf of Dmitrij.
@@ -1022,13 +1027,13 @@
 * Phase 1 deprecation of google test in sntp/tests/.  Harlan Stenn.
 * On some versions of HP-UX, inttypes.h does not include stdint.h.  H.Stenn.
 * top_srcdir can change based on ntp v. sntp.  Harlan Stenn.
-* sntp/tests/ function parameter list cleanup.  Damir Tomić.
-* tests/libntp/ function parameter list cleanup.  Damir Tomić.
-* tests/ntpd/ function parameter list cleanup.  Damir Tomić.
+* sntp/tests/ function parameter list cleanup.  Damir Tomic.
+* tests/libntp/ function parameter list cleanup.  Damir Tomic.
+* tests/ntpd/ function parameter list cleanup.  Damir Tomic.
 * sntp/unity/unity_config.h: handle stdint.h.  Harlan Stenn.
 * sntp/unity/unity_internals.h: handle *INTPTR_MAX on old Solaris.  H.Stenn.
-* tests/libntp/timevalops.c and timespecops.c fixed error printing.  D.Tomić.
-* tests/libntp/ improvements in code and fixed error printing.  Damir Tomić.
+* tests/libntp/timevalops.c and timespecops.c fixed error printing.  D.Tomic.
+* tests/libntp/ improvements in code and fixed error printing.  Damir Tomic.
 * tests/libntp: a_md5encrypt.c, authkeys.c, buftvtots.c, calendar.c, caljulian.c,
   caltontp.c, clocktime.c, humandate.c, hextolfp.c, decodenetnum.c - fixed
   formatting; first declaration, then code (C90); deleted unnecessary comments;
@@ -1099,11 +1104,11 @@ fixed formatting. Tomasz Flendrich
 * Changed progname to be const in many files - now it's consistent. Tomasz
   Flendrich
 * Typo fix for GCC warning suppression.  Harlan Stenn.
-* Added tests/ntpd/ntp_scanner.c test. Damir Tomić.
+* Added tests/ntpd/ntp_scanner.c test. Damir Tomic.
 * Added declarations to all Unity tests, and did minor fixes to them.
-  Reduced the number of warnings by half. Damir Tomić.
+  Reduced the number of warnings by half. Damir Tomic.
 * Updated generate_test_runner.rb and updated the sntp/unity/auto directory
-  with the latest Unity updates from Mark. Damir Tomić.
+  with the latest Unity updates from Mark. Damir Tomic.
 * Retire google test - phase I.  Harlan Stenn.
 * Unity test cleanup: move declaration of 'initializing'.  Harlan Stenn.
 * Update the NEWS file.  Harlan Stenn.
@@ -1150,22 +1155,22 @@ fixed formatting. Tomasz Flendrich
 * sntp/tests/Makefile.am: remove g_nameresolution.cpp as it tested
   something that was only in the 4.2.6 sntp.  Harlan Stenn.
 * Modified tests/bug-2803/Makefile.am so it builds Unity framework tests.
-  Damir Tomić
+  Damir Tomic
 * Modified tests/libtnp/Makefile.am so it builds Unity framework tests.
-  Damir Tomić
+  Damir Tomic
 * Modified sntp/tests/Makefile.am so it builds Unity framework tests.
-  Damir Tomić
+  Damir Tomic
 * tests/sandbox/smeartest.c: Harlan Stenn, Damir Tomic, Juergen Perlinger.
-* Converted from gtest to Unity: tests/bug-2803/. Damir Tomić
+* Converted from gtest to Unity: tests/bug-2803/. Damir Tomic
 * Converted from gtest to Unity: tests/libntp/ a_md5encrypt, atoint.c,
   atouint.c, authkeys.c, buftvtots.c, calendar.c, caljulian.c,
   calyearstart.c, clocktime.c, hextoint.c, lfpfunc.c, modetoa.c,
   numtoa.c, numtohost.c, refnumtoa.c, ssl_init.c, statestr.c,
   timespecops.c, timevalops.c, uglydate.c, vi64ops.c, ymd2yd.c.
-  Damir Tomić
+  Damir Tomic
 * Converted from gtest to Unity: sntp/tests/ kodDatabase.c, kodFile.c,
   networking.c, keyFile.c, utilities.cpp, sntptest.h,
-  fileHandlingTest.h. Damir Tomić
+  fileHandlingTest.h. Damir Tomic
 * Converted from gtest to Unity: sntp/tests/ caltontp.c, humandate.c,
   msyslog.c, prettydate.c, recvbuff.c, sfptostr.c, tstotv.c, tvtots.c,
   sntp/tests/packetProcessing.c. Tomasz Flendrich
