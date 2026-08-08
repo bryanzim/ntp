@@ -1,5 +1,4 @@
 ---
----
 * [Bug 4023] Enable building with OpenSSL 4.0 while remaining
              compatible with OpenSSL 3. Use ASN1_TIME_to_tm() and
              ASN1_STRING accessors for opaque ASN1 types.
@@ -13,7 +12,6 @@
 * [Bug 3965] Avoid SHAKE128 in unit tests after OpenSSL 3.4 incompatible
              change. <hart@ntp.org>
 * [Bug 3960] Remove duplicate ntp.conf.def content, reported by
-             Ulrich Windl. <stenn@ntp.org>
              Ulrich Windl. <stenn@ntp.org>
 * [Bug 3958] 4.2.8p18 can't reach servers on an IPv6-Only host.
              <hart@ntp.org> Reported by Cy Schubert on behalf of Dmitrij.
