@@ -169,6 +169,10 @@ ntservice_init(void)
 		}
 	}
 
+	msyslog(LOG_INFO,
+		"ntservice: prefer a least-privilege service account "
+		"(not Local System) when SeSystemTimePrivilege can be granted");
+
 #ifdef _CRTDBG_MAP_ALLOC
 	/* configure Microsoft debug heap */
 	if (debug >= 3) {
