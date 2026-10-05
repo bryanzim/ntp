@@ -89,13 +89,13 @@ leapsec_get_table(
 	leap_table_t *p1, *p2;
 
 	p1 = lptr;
-	if (p1 == &ltab[0]) {
-		p2 = &ltab[1];
-	} else if (p1 == &ltab[1]) {
-		p2 = &ltab[0];
+	if (p1 == &ltab[0U]) {
+		p2 = &ltab[1U];
+	} else if (p1 == &ltab[1U]) {
+		p2 = &ltab[0U];
 	} else {
-		p1 = &ltab[0];
-		p2 = &ltab[1];
+		p1 = &ltab[0U];
+		p2 = &ltab[1U];
 		reset_times(p1);
 		reset_times(p2);
 		lptr = p1;
@@ -113,7 +113,7 @@ int/*BOOL*/
 leapsec_set_table(
 	leap_table_t * pt)
 {
-	if (pt == &ltab[0] || pt == &ltab[1])
+	if (pt == &ltab[0U] || pt == &ltab[1U])
 		lptr = pt;
 	return lptr == pt;
 }
@@ -131,7 +131,7 @@ leapsec_electric(
 	if (electric == res)
 		return res;
 
-	if (lptr == &ltab[0] || lptr == &ltab[1])
+	if (lptr == &ltab[0U] || lptr == &ltab[1U])
 		reset_times(lptr);
 
 	return res;
@@ -795,7 +795,7 @@ add_range(
 
 	/* make room in lower end and insert item */
 	memmove(pt->info + 1, pt->info, pt->head.size * sizeof(*pt->info));
-	pt->info[0] = *pi;
+	pt->info[0U] = *pi;
 	pt->head.size++;
 
 	/* invalidate the cached limit data -- we might have news ;-)
@@ -992,7 +992,7 @@ leapsec_add(
 	 * the extend the table beyond the expiration!
 	 */
 	if (   ucmpv64(now64, &pt->head.expire) < 0
-	    || (pt->head.size && ucmpv64(now64, &pt->info[0].ttime) <= 0)) {
+	    || (pt->head.size && ucmpv64(now64, &pt->info[0U].ttime) <= 0)) {
 		errno = ERANGE;
 		return FALSE;
 	}
@@ -1017,7 +1017,7 @@ leapsec_add(
 
 	li.ttime = ttime;
 	li.stime = ttime.D_s.lo - starttime.D_s.lo;
-	li.taiof = (pt->head.size ? pt->info[0].taiof : pt->head.base_tai)
+	li.taiof = (pt->head.size ? pt->info[0U].taiof : pt->head.base_tai)
 	         + (insert ? 1 : -1);
 	li.dynls = 1;
 	return add_range(pt, &li);
@@ -1046,9 +1046,9 @@ leapsec_raw(
 	 * Otherwise paranoia rulez!
 	 */
 	if (pt->head.size) {
-		int cmp = ucmpv64(ttime, &pt->info[0].ttime);
+		int cmp = ucmpv64(ttime, &pt->info[0U].ttime);
 		if (cmp == 0) {
-			cmp -= (taiof != pt->info[0].taiof);
+			cmp -= (taiof != pt->info[0U].taiof);
 		}
 		if (cmp < 0) {
 			errno = ERANGE;
@@ -1188,7 +1188,7 @@ leapsec_validate(
 			do_hash_data(&mdctx, line + 2);
 		} else if (!strncmp(line, "#$", 2)) {
 			do_hash_data(&mdctx, line + 2);
-		} else if (isdigit((unsigned char)line[0])) {
+		} else if (isdigit((unsigned char)line[0U])) {
 			do_hash_data(&mdctx, line);
 		}
 	}

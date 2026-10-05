@@ -118,14 +118,14 @@ test_GenerateAuthenticatedPacket(void)
 	NTOHL_FP(&testpkt.xmt, &actual_xmt);
 	TEST_ASSERT_TRUE(LfpEquality(expected_xmt, actual_xmt));
 
-	TEST_ASSERT_EQUAL(testkey.key_id, ntohl(testpkt.exten[0]));
+	TEST_ASSERT_EQUAL(testkey.key_id, ntohl(testpkt.exten[0U]));
 
 	TEST_ASSERT_EQUAL(sizeof(expected_mac), MAX_MDG_LEN);
  	mac_sz = make_mac(&testpkt, LEN_PKT_NOMAC, &testkey,
-			  &testpkt.exten[1], MAX_MDG_LEN);
+			  &testpkt.exten[1U], MAX_MDG_LEN);
 	TEST_ASSERT_EQUAL(mac_sz, MAX_MDG_LEN);
-	dump_mac(__func__, (void *)&testpkt.exten[1], mac_sz);
-	TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_mac, (void *)&testpkt.exten[1],
+	dump_mac(__func__, (void *)&testpkt.exten[1U], mac_sz);
+	TEST_ASSERT_EQUAL_HEX8_ARRAY(expected_mac, (void *)&testpkt.exten[1U],
 				     mac_sz);
 
 #else	/* !OPENSSL follows */
