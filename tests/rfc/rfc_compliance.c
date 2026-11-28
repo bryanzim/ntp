@@ -84,6 +84,12 @@ test_mobilize_keyid_ip_check(void)
                 ntp_mobilize_keyid_needs_ip_check(NTP_MAXKEY));
     expect_true("Autokey keyid skips IP check",
                 !ntp_mobilize_keyid_needs_ip_check(NTP_MAXKEY + 1));
+    expect_true("fxmit authIP only when AUTH_OK (N34)",
+                ntp_fxmit_needs_authip_check(1000, 1));
+    expect_true("fxmit skips authIP when not AUTH_OK (MS-SNTP)",
+                !ntp_fxmit_needs_authip_check(1000, 0));
+    expect_true("fxmit skips authIP for keyid 0",
+                !ntp_fxmit_needs_authip_check(0, 1));
 }
 
 static void

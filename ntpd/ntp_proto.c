@@ -1476,8 +1476,9 @@ void receive(
             if (AUTH(restrict_mask & RES_DONTTRUST,
                      is_authentic))
             {
-                /* N32: do not MAC-sign for an untrusted IP. */
-                if (ntp_mobilize_keyid_needs_ip_check(skeyid) &&
+                /* N32/N34: authIP only for verified symmetric MAC. */
+                if (ntp_fxmit_needs_authip_check(skeyid,
+                                                 (is_authentic == AUTH_OK)) &&
                     !authistrustedip(skeyid, &rbufp->recv_srcadr))
                 {
                     DPRINTF(2, ("receive: AM_FXMIT drop: authIP\n"));
@@ -1576,6 +1577,15 @@ void receive(
                              pkt->refid,
                              rbufp->recv_length - MIN_V4_PKT_LEN, (u_char*)&pkt->exten);
 
+            /* N35: authIP before manycast-server MAC reply. */
+            if (ntp_fxmit_needs_authip_check(skeyid,
+                                             (is_authentic == AUTH_OK)) &&
+                !authistrustedip(skeyid, &rbufp->recv_srcadr))
+            {
+                DPRINTF(2, ("receive: AM_FXMIT mcast drop: authIP\n"));
+                sys_restricted++;
+                return;
+            }
             /* Bug 3596: Do we want to fuzz the reftime? */
             fast_xmit(rbufp, MODE_SERVER, skeyid, restrict_mask);
         }

@@ -96,6 +96,19 @@ ntp_mobilize_keyid_needs_ip_check(
 }
 
 /*
+ * Apply authIP only for a verified symmetric MAC (N34). MS-SNTP
+ * (AUTH_NONE with RES_MSSNTP) and crypto-NAK paths must not be gated.
+ * auth_ok: nonzero when is_authentic == AUTH_OK.
+ */
+static inline int
+ntp_fxmit_needs_authip_check(
+    keyid_t keyid,
+    int auth_ok)
+{
+    return (auth_ok && ntp_mobilize_keyid_needs_ip_check(keyid));
+}
+
+/*
  * draft-ietf-ntp-data-minimization: Precision SHOULD be 0x20.
  */
 #ifndef NTP_CLIENT_PRECISION_MINIMIZED
