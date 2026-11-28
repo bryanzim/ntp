@@ -2283,16 +2283,16 @@ void receive(
                     action, hm_str, ntoa(&peer->srcadr),
                     ntohl(pkt->xmt.l_ui), ntohl(pkt->xmt.l_uf));
         }
-        else if (L_ISZERO(&peer->aorg) && (MODE_CLIENT != hismode) && !memcmp("STEP", &peer->refid, 4))
-        {
-            /* response came in just after we stepped clock, normal */
-        }
         else if (!L_ISEQU(&p_org, peer_expected_org(peer)))
         {
             const l_fp* expect = peer_expected_org(peer);
 
-            /* are there cases here where we should bail? */
-            /* Should we set TEST2 if we decide to try xleave? */
+            /*
+             * RFC 5905 §8 TEST2: always require a matching origin,
+             * including after peer_clear("STEP"). The old STEP
+             * exception skipped this check and let process_packet
+             * treat an unmatched (or attacker-chosen) org as T1.
+             */
             peer->bogusorg++;
             peer->flash |= TEST2; /* bogus */
             msyslog(LOG_INFO,

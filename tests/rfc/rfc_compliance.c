@@ -258,6 +258,26 @@ test_loopnonce_replay_clears_expected_org(void)
 }
 
 static void
+test_step_cleared_org_rejects_unmatched(void)
+{
+    struct peer peer;
+    l_fp pkt_org;
+
+    /*
+     * After clear_all()/peer_clear("STEP"), aorg/xmt_local/nonce are
+     * zero. A late or forged reply must fail the origin match (O1).
+     */
+    memset(&peer, 0, sizeof(peer));
+    memcpy(&peer.refid, "STEP", 4);
+    pkt_org.l_ui = 0x11112222U;
+    pkt_org.l_uf = 0x33334444U;
+    expect_true("STEP-cleared expected org is zero",
+                L_ISZERO(peer_expected_org(&peer)));
+    expect_true("STEP-cleared org does not match nonzero reply",
+                !L_ISEQU(peer_expected_org(&peer), &pkt_org));
+}
+
+static void
 test_peer_kod_expected_org_all_flips(void)
 {
     struct peer peer;
@@ -449,6 +469,7 @@ int main(void)
     test_peer_xmt_local_offset_t1();
     test_peer_expected_org_pool_match();
     test_peer_kod_expected_org_all_flips();
+    test_step_cleared_org_rejects_unmatched();
     test_loopnonce_replay_clears_expected_org();
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();
