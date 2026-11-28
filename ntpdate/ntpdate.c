@@ -911,17 +911,30 @@ receive(
     }
 
     /*
-     * Check for a KoD (rate limiting) response, cease and decist.
+     * Kiss-o'-Death (after origin check above). RATE/DENY/RSTR all
+     * stop further queries to this server (RFC 5905 §7.4 / 8633 §5.4).
      */
     if ((LEAP_NOTINSYNC == PKT_LEAP(rpkt->li_vn_mode)) &&
-        (STRATUM_PKT_UNSPEC == rpkt->stratum) &&
-        !memcmp("RATE", &rpkt->refid, 4))
+        (STRATUM_PKT_UNSPEC == rpkt->stratum))
     {
-        msyslog(LOG_ERR, "%s rate limit response from server.",
-                stoa(&rbufp->recv_srcadr));
-        server->event_time = 0;
-        complete_servers++;
-        return;
+        if (!memcmp("RATE", &rpkt->refid, 4))
+        {
+            msyslog(LOG_ERR, "%s rate limit response from server.",
+                    stoa(&rbufp->recv_srcadr));
+            server->event_time = 0;
+            complete_servers++;
+            return;
+        }
+        if (!memcmp("DENY", &rpkt->refid, 4) ||
+            !memcmp("RSTR", &rpkt->refid, 4))
+        {
+            msyslog(LOG_ERR, "%s %s KoD from server; stopping queries.",
+                    stoa(&rbufp->recv_srcadr),
+                    (!memcmp("DENY", &rpkt->refid, 4)) ? "DENY" : "RSTR");
+            server->event_time = 0;
+            complete_servers++;
+            return;
+        }
     }
 
     /*
