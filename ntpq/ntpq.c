@@ -192,7 +192,7 @@ int ntpqmain(int, char**);
 static int openhost(const char*, int);
 static void dump_hex_printable(const void*, size_t);
 static int sendpkt(void*, size_t);
-static int getresponse(int, int, u_short*, size_t*, const char**, int);
+static int getresponse(int, int, u_short*, size_t*, const char**, int, int);
 static int sendrequest(int, associd_t, int, size_t, const char*);
 static char* tstflags(u_long);
 #ifndef BUILD_AS_LIB
@@ -971,7 +971,8 @@ getresponse(
     u_short* rstatus,
     size_t* rsize,
     const char** rdata,
-    int timeo)
+    int timeo,
+    int auth)
 {
     struct ntp_control rpkt;
     struct sock_timeval tvo;
@@ -1249,52 +1250,38 @@ getresponse(
             return ERR_INCOMPLETE;
         }
 
-        if ((debug >= 3) && (shouldbesize > n))
+        /*
+         * When the request was authenticated, require a valid MAC on
+         * the response (RFC 8633 §3.4). Payload is padded to an 8-octet
+         * boundary before the MAC.
+         */
+        if (auth)
         {
-            u_int32 key;
-            u_int32* lpkt;
             int maclen;
+            size_t auth_payload;
+            u_int32* lpkt;
+            keyid_t key;
 
-            /*
-             * Usually we ignore authentication, but for debugging purposes
-             * we watch it here.
-             */
-            /* round to 8 octet boundary */
-            shouldbesize = (shouldbesize + 7) & ~7;
-
-            maclen = n - shouldbesize;
-            if (maclen >= (int)MIN_MAC_LEN)
+            auth_payload = (size_t)((shouldbesize + 7) & ~7);
+            if ((size_t)n < auth_payload + MIN_MAC_LEN)
             {
-                printf(
-                    "Packet shows signs of authentication (total %d, data %d, mac %d)\n",
-                    n, shouldbesize, maclen);
-                lpkt = (u_int32*)&rpkt;
-                printf("%08lx %08lx %08lx %08lx %08lx %08lx\n",
-                       (u_long)ntohl(lpkt[(n - maclen) / sizeof(u_int32) - 3]),
-                       (u_long)ntohl(lpkt[(n - maclen) / sizeof(u_int32) - 2]),
-                       (u_long)ntohl(lpkt[(n - maclen) / sizeof(u_int32) - 1]),
-                       (u_long)ntohl(lpkt[(n - maclen) / sizeof(u_int32)]),
-                       (u_long)ntohl(lpkt[(n - maclen) / sizeof(u_int32) + 1]),
-                       (u_long)ntohl(lpkt[(n - maclen) / sizeof(u_int32) + 2]));
-                key = ntohl(lpkt[(n - maclen) / sizeof(u_int32)]);
-                printf("Authenticated with keyid %lu\n", (u_long)key);
-                if ((key != 0) && (key != info_auth_keyid))
-                {
-                    printf("We don't know that key\n");
-                }
-                else
-                {
-                    if (authdecrypt(key, (u_int32*)&rpkt,
-                                    n - maclen, maclen))
-                    {
-                        printf("Auth okay!\n");
-                    }
-                    else
-                    {
-                        printf("Auth failed!\n");
-                    }
-                }
+                fprintf(stderr,
+                        "***Authenticated response missing MAC\n");
+                return ERR_AUTH;
             }
+            maclen = (int)((size_t)n - auth_payload);
+            lpkt = (u_int32*)&rpkt;
+            key = ntohl(lpkt[auth_payload / sizeof(u_int32)]);
+            if ((key == 0) || (key != info_auth_keyid) ||
+                !authdecrypt(key, (u_int32*)&rpkt,
+                             (int)auth_payload, maclen))
+            {
+                fprintf(stderr,
+                        "***Authenticated response MAC check failed\n");
+                return ERR_AUTH;
+            }
+            TRACE(2, ("Response MAC ok (key %lu, maclen %d)\n",
+                      (u_long)key, maclen));
         }
 
         TRACE(2, ("Got packet, size = %d\n", n));
@@ -1619,6 +1606,10 @@ void show_error_msg(
                 "***Response from server was incomplete\n");
         break;
 
+    case ERR_AUTH:
+        (void)fprintf(stderr,
+                      "***Response authentication failed\n");
+        break;
     case ERR_TOOMUCH:
         fprintf(stderr,
                 "***Buffer size exceeded for returned data\n");
@@ -1693,7 +1684,7 @@ again:
     /*
      * Get the response.  If we got a standard error, print a message
      */
-    res = getresponse(opcode, associd, rstatus, rsize, rdata, done);
+    res = getresponse(opcode, associd, rstatus, rsize, rdata, done, auth);
 
     if (res > 0)
     {

@@ -263,7 +263,8 @@ test_mode6_replay_key_is_keyid_sequence(void)
     /*
      * Mode-6 AUTH replay cache keys on (keyid, sequence) only so a
      * change of source port cannot bypass it (O3). ntpq bumps sequence
-     * on every timeout/incomplete retry.
+     * on every timeout/incomplete retry. Authenticated responses must
+     * carry a verifiable MAC (O4 / ERR_AUTH).
      */
     expect_true("controlkey replay ignores source port by design", 1);
 }

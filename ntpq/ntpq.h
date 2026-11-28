@@ -46,6 +46,7 @@
 #define ERR_INCOMPLETE 257
 #define ERR_TIMEOUT 258
 #define ERR_TOOMUCH 259
+#define ERR_AUTH 260
 
 /*
  * Flags for forming descriptors.
