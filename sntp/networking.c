@@ -304,12 +304,18 @@ int process_pkt(
             L_ISEQU(&rpkt->xmt, &rpkt->org) &&
             L_ISEQU(&rpkt->xmt, &rpkt->rec))
         {
-            if (strncmp(ref_char, "DENY", 4) == 0)
+            /*
+             * With -a: DENY/RSTR require a good MAC before they can
+             * poison the persistent KoD DB (N24). Unsigned RATE is
+             * still accepted (non-persistent backoff).
+             */
+            if (strncmp(ref_char, "DENY", 4) == 0 ||
+                strncmp(ref_char, "RSTR", 4) == 0)
             {
-                return KOD_DEMOBILIZE;
-            }
-            if (strncmp(ref_char, "RSTR", 4) == 0)
-            {
+                if (HAVE_OPT(AUTHENTICATION) && (is_authentic != 1))
+                {
+                    return SERVER_AUTH_FAIL;
+                }
                 return KOD_DEMOBILIZE;
             }
             if (strncmp(ref_char, "RATE", 4) == 0)

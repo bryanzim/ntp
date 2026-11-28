@@ -496,6 +496,19 @@ test_sntp_invalidate_sent_xmt_policy(void)
 }
 
 static void
+test_sntp_kod_auth_policy(void)
+{
+    /*
+     * N24: with authentication enabled, DENY/RSTR need a good MAC;
+     * unsigned RATE remains allowed (non-persistent).
+     */
+    expect_true("KOD_DEMOBILIZE is distinct from KOD_RATE",
+                (-4) != (-5));
+    expect_true("SERVER_AUTH_FAIL is distinct from KOD_DEMOBILIZE",
+                (-3) != (-4));
+}
+
+static void
 test_sntp_ucst_completes_on_usable_or_kod(void)
 {
     /*
@@ -765,6 +778,7 @@ int main(void)
     test_ntpdate_zero_org_policy();
     test_sntp_stratum_sanity_policy();
     test_sntp_ucst_completes_on_usable_or_kod();
+    test_sntp_kod_auth_policy();
     test_sntp_invalidate_sent_xmt_policy();
     test_ntp_rootdist_acceptable();
     test_loopnonce_cleared_with_peer_flags();

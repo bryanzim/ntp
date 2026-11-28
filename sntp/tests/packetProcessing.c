@@ -29,6 +29,8 @@ void test_ServerVersionTooNew(void);
 void test_NonWantedMode(void);
 void test_KoDRate(void);
 void test_KoDDeny(void);
+void test_KoDDenyRequiresAuthWhenEnabled(void);
+void test_KoDRateAllowedWithoutMacWhenAuth(void);
 void test_KoDDenyRejectedWithoutOrigin(void);
 void test_KoDDenyRejectedInconsistentTimestamps(void);
 void test_RejectUnsyncedServer(void);
@@ -363,6 +365,44 @@ void test_KoDDeny(void)
     testpkt.p.rec = testpkt.p.org;
 
     TEST_ASSERT_EQUAL(KOD_DEMOBILIZE,
+                      process_pkt(&testpkt.p, &testsock, LEN_PKT_NOMAC,
+                                  MODE_SERVER, &testspkt.p, "UnitTest"));
+}
+
+
+void test_KoDDenyRequiresAuthWhenEnabled(void)
+{
+    /* N24: with -a, unsigned DENY must not poison the KoD DB. */
+    ActivateOption("-a", "123");
+    TEST_ASSERT_TRUE(ENABLED_OPT(AUTHENTICATION));
+
+    testpkt.p.li_vn_mode = PKT_LI_VN_MODE(LEAP_NOTINSYNC, NTP_VERSION,
+                                          MODE_SERVER);
+    testpkt.p.stratum = STRATUM_PKT_UNSPEC;
+    memcpy(&testpkt.p.refid, "DENY", 4);
+    testpkt.p.xmt = testpkt.p.org;
+    testpkt.p.rec = testpkt.p.org;
+
+    TEST_ASSERT_EQUAL(SERVER_AUTH_FAIL,
+                      process_pkt(&testpkt.p, &testsock, LEN_PKT_NOMAC,
+                                  MODE_SERVER, &testspkt.p, "UnitTest"));
+}
+
+
+void test_KoDRateAllowedWithoutMacWhenAuth(void)
+{
+    /* N24: unsigned RATE remains acceptable under -a (non-persistent). */
+    ActivateOption("-a", "123");
+    TEST_ASSERT_TRUE(ENABLED_OPT(AUTHENTICATION));
+
+    testpkt.p.li_vn_mode = PKT_LI_VN_MODE(LEAP_NOTINSYNC, NTP_VERSION,
+                                          MODE_SERVER);
+    testpkt.p.stratum = STRATUM_PKT_UNSPEC;
+    memcpy(&testpkt.p.refid, "RATE", 4);
+    testpkt.p.xmt = testpkt.p.org;
+    testpkt.p.rec = testpkt.p.org;
+
+    TEST_ASSERT_EQUAL(KOD_RATE,
                       process_pkt(&testpkt.p, &testsock, LEN_PKT_NOMAC,
                                   MODE_SERVER, &testspkt.p, "UnitTest"));
 }
