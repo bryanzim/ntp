@@ -172,10 +172,10 @@ test_rfc5905_deny_rstr_demobilize_policy(void)
                 ntp_kod_deny_should_unpeer(0));
     expect_true("preempt DENY demobilizes",
                 ntp_kod_deny_should_unpeer(FLAG_PREEMPT));
-    expect_true("configured DENY keeps association",
-                !ntp_kod_deny_should_unpeer(FLAG_CONFIG));
-    expect_true("configured+preempt DENY keeps association",
-                !ntp_kod_deny_should_unpeer(FLAG_CONFIG | FLAG_PREEMPT));
+    expect_true("configured DENY demobilizes",
+                ntp_kod_deny_should_unpeer(FLAG_CONFIG));
+    expect_true("configured+preempt DENY demobilizes",
+                ntp_kod_deny_should_unpeer(FLAG_CONFIG | FLAG_PREEMPT));
 }
 
 static void

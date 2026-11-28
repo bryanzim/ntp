@@ -84,15 +84,16 @@ ntp_minimize_client_header(
 }
 
 /*
- * RFC 5905 §7.4: DENY/RSTR require demobilization. Ephemeral and
- * preemptible associations are unpeered. Operator-configured peers
- * (FLAG_CONFIG) are cleared but kept so config ownership remains.
+ * RFC 5905 §7.4: DENY/RSTR require demobilization of the association
+ * and cessation of further client packets. Always unpeer, including
+ * FLAG_CONFIG peers (operator remobilizes via config/restart).
  */
 static inline int
 ntp_kod_deny_should_unpeer(
     u_short peer_flags)
 {
-    return ((peer_flags & FLAG_CONFIG) == 0);
+    (void)peer_flags;
+    return 1;
 }
 
 /* RFC 7822 §7.5: every extension field is at least 16 octets. */

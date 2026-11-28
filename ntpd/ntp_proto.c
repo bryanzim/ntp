@@ -2554,16 +2554,10 @@ void receive(
         peer->selbroken++;
         report_event(PEVNT_DENY, peer, kod);
         peer_clear(peer, kod);
+        /* Always demobilize (RFC 5905 §7.4), including FLAG_CONFIG. */
         if (ntp_kod_deny_should_unpeer(peer->flags))
         {
             unpeer(peer);
-        }
-        else
-        {
-            peer->burst = peer->retry = 0;
-            peer->throttle = (NTP_SHIFT + 1) * (1 << NTP_MAXPOLL);
-            peer->minpoll = NTP_MAXPOLL;
-            poll_update(peer, NTP_MAXPOLL, 0);
         }
         return;
     }
