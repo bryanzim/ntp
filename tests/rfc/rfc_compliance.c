@@ -152,6 +152,8 @@ test_mobilize_keyid_ip_check(void)
                 !ntp_authip_log_allow(150, 100, 60));
     expect_true("authIP log allows after interval (N56)",
                 ntp_authip_log_allow(160, 100, 60));
+    expect_true("authIP log uses per-site timers (N62)",
+                ntp_authip_log_uses_per_site_timer());
     expect_true("NEWPASS authIP NAK uses MODE_PASSIVE (N52)",
                 ntp_newpass_reply_mode() == MODE_PASSIVE);
     expect_true("NEWPASS reply mode is not MODE_ACTIVE",

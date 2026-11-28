@@ -249,6 +249,15 @@ ntp_authip_fail_counts_restricted(void)
 }
 
 /*
+ * Per-site timers so one authIP path cannot suppress another (N62).
+ */
+static inline int
+ntp_authip_log_uses_per_site_timer(void)
+{
+    return 1;
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */

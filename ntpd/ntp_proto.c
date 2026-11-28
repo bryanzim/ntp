@@ -221,7 +221,8 @@ static void measure_precision(void);
 static double measure_tick_fuzz(void);
 static int local_refid(struct peer*);
 static int peer_unfit(struct peer*);
-static void ntp_log_authip_fail(const char* where, sockaddr_u* src);
+static void ntp_log_authip_fail(const char* where, sockaddr_u* src,
+                                u_long* last_log);
 #ifdef AUTOKEY
 static int group_test(char*, char*);
 #endif /* AUTOKEY */
@@ -234,25 +235,25 @@ void pool_name_resolved(int, int, void*, const char*,
 const char* amtoa(int am);
 
 /*
- * Rate-limited authIP source log (N51/N55/N56).
+ * Rate-limited authIP source log (N51/N55/N56/N62).
+ * last_log is per call-site so one path cannot suppress another.
  */
 static void
 ntp_log_authip_fail(
     const char* where,
-    sockaddr_u* src)
+    sockaddr_u* src,
+    u_long* last_log)
 {
-    static u_long last_log;
-
     if (!ntp_authip_fail_log_with_source())
     {
         return;
     }
-    if (!ntp_authip_log_allow(current_time, last_log,
+    if (!ntp_authip_log_allow(current_time, *last_log,
                              ntp_authip_log_interval()))
     {
         return;
     }
-    last_log = current_time;
+    *last_log = current_time;
     msyslog(LOG_INFO, "receive: %s authIP from %s", where, ntoa(src));
 }
 
@@ -1519,7 +1520,12 @@ void receive(
                     {
                         sys_badauth++;
                     }
-                    ntp_log_authip_fail("AM_FXMIT", &rbufp->recv_srcadr);
+                    {
+                        static u_long last;
+
+                        ntp_log_authip_fail("AM_FXMIT",
+                                            &rbufp->recv_srcadr, &last);
+                    }
                     /* N58: badauth only; do not also bump restricted. */
                     if (ntp_authip_fail_counts_restricted())
                     {
@@ -1629,7 +1635,12 @@ void receive(
                 {
                     sys_badauth++;
                 }
-                ntp_log_authip_fail("AM_FXMIT mcast", &rbufp->recv_srcadr);
+                {
+                    static u_long last;
+
+                    ntp_log_authip_fail("AM_FXMIT mcast",
+                                        &rbufp->recv_srcadr, &last);
+                }
                 if (ntp_authip_fail_counts_restricted())
                 {
                     sys_restricted++;
@@ -1719,7 +1730,12 @@ void receive(
             {
                 sys_badauth++;
             }
-            ntp_log_authip_fail("AM_MANYCAST", &rbufp->recv_srcadr);
+            {
+                static u_long last;
+
+                ntp_log_authip_fail("AM_MANYCAST",
+                                    &rbufp->recv_srcadr, &last);
+            }
             if (ntp_authip_fail_counts_restricted())
             {
                 sys_restricted++;
@@ -1850,7 +1866,12 @@ void receive(
             {
                 sys_badauth++;
             }
-            ntp_log_authip_fail("AM_NEWBCL", &rbufp->recv_srcadr);
+            {
+                static u_long last;
+
+                ntp_log_authip_fail("AM_NEWBCL",
+                                    &rbufp->recv_srcadr, &last);
+            }
             if (ntp_authip_fail_counts_restricted())
             {
                 sys_restricted++;
@@ -1977,8 +1998,12 @@ void receive(
                     {
                         sys_badauth++;
                     }
-                    ntp_log_authip_fail("AM_NEWPASS KB875424",
-                                        &rbufp->recv_srcadr);
+                    {
+                        static u_long last;
+
+                        ntp_log_authip_fail("AM_NEWPASS KB875424",
+                                            &rbufp->recv_srcadr, &last);
+                    }
                     if (ntp_authip_fail_counts_restricted())
                     {
                         sys_restricted++;
@@ -2077,8 +2102,13 @@ void receive(
             {
                 sys_badauth++;
             }
-            /* N51/N56: rate-limited source log. */
-            ntp_log_authip_fail("AM_NEWPASS", &rbufp->recv_srcadr);
+            /* N51/N56/N62: per-site rate-limited source log. */
+            {
+                static u_long last;
+
+                ntp_log_authip_fail("AM_NEWPASS",
+                                    &rbufp->recv_srcadr, &last);
+            }
             DPRINTF(2, ("receive: AM_NEWPASS drop: authIP\n"));
             if (ntp_authip_fail_counts_restricted())
             {
