@@ -321,6 +321,14 @@ test_basic_mode_skip_state_commit(void)
                 !ntp_basic_mode_skip_state_commit(0, MODE_PASSIVE, TEST2));
     expect_true("MODE_CLIENT packet does not use this gate",
                 !ntp_basic_mode_skip_state_commit(0, MODE_CLIENT, TEST2));
+    /*
+     * N31: skip must use flip captured before dynamic_interleave
+     * toggles peer->flip from 0 to 1 on a TEST2 packet.
+     */
+    expect_true("pre-toggle flip 0 still skips TEST2 (N31)",
+                ntp_basic_mode_skip_state_commit(0, MODE_SERVER, TEST2));
+    expect_true("post-toggle flip 1 would not skip (use entry flip)",
+                !ntp_basic_mode_skip_state_commit(1, MODE_SERVER, TEST2));
 }
 
 static void

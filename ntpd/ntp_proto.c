@@ -683,6 +683,7 @@ void receive(
     int authlen;                           /* offset of MAC field */
     auth_code is_authentic = AUTH_UNKNOWN; /* Was AUTH_NONE */
     int basic_org_accepted = 0;            /* defer aorg clear until AUTH */
+    int flip_at_entry = 0;                 /* flip before dynamic toggle (N31) */
     nak_code crypto_nak_test;              /* result of crypto-NAK check */
     int retcode = AM_NOMATCH;              /* match code */
     keyid_t skeyid = 0U;                   /* key IDs */
@@ -2120,6 +2121,12 @@ void receive(
 
     peer->received++;
     peer->flash &= ~PKT_TEST_MASK;
+    /*
+     * Capture flip before timestamp checks that may toggle it for
+     * dynamic interleave; the state-commit skip must use this value
+     * so a TEST2 packet cannot bypass N11/N22 by setting flip=1 (N31).
+     */
+    flip_at_entry = peer->flip;
     if (peer->flags & FLAG_XBOGUS)
     {
         peer->flags &= ~FLAG_XBOGUS;
@@ -2583,7 +2590,7 @@ void receive(
      * or adopt ppoll (N11). Interleaved TEST3 may still continue
      * for Bug 2734 after process_packet.
      */
-    if (ntp_basic_mode_skip_state_commit(peer->flip, hismode,
+    if (ntp_basic_mode_skip_state_commit(flip_at_entry, hismode,
                                          peer->flash))
     {
         DPRINTF(2, ("receive: drop: flash %#x before state commit from %s\n",
