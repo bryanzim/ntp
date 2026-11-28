@@ -3995,10 +3995,16 @@ static u_int32 derive_nonce(
 
     while (!salt[0U] || (current_time - last_salt_update >= 3600))
     {
-        salt[0U] = ntp_random();
-        salt[1U] = ntp_random();
-        salt[2U] = ntp_random();
-        salt[3U] = ntp_random();
+        if (0 != ntp_crypto_random_buf(salt, sizeof(salt)))
+        {
+            /* Fall back so mrulist still works if CSPRNG fails. */
+            salt[0U] = (u_int32)ntp_random();
+            salt[1U] = (u_int32)ntp_random();
+            salt[2U] = (u_int32)ntp_random();
+            salt[3U] = (u_int32)ntp_random();
+            msyslog(LOG_ERR,
+                    "mrulist nonce salt: CSPRNG failed, using ntp_random");
+        }
         last_salt_update = current_time;
     }
 

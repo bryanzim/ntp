@@ -152,11 +152,21 @@ void init_peer(void)
     peer_free_count = COUNTOF(init_peer_alloc);
 
     /*
-     * Initialize our first association ID
+     * Initialize our first association ID from the CSPRNG.
      */
     do
     {
-        current_association_ID = ntp_random() & ASSOCID_MAX;
+        u_int32 rnd;
+
+        if (0 == ntp_crypto_random_buf(&rnd, sizeof(rnd)))
+        {
+            current_association_ID = (associd_t)(rnd & ASSOCID_MAX);
+        }
+        else
+        {
+            current_association_ID =
+                (associd_t)(ntp_random() & ASSOCID_MAX);
+        }
     } while (!current_association_ID);
     initial_association_ID = current_association_ID;
 }
