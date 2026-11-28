@@ -17,6 +17,7 @@
 #include "ntp_fp.h"
 #include "ntp_io.h"
 #include "ntp_machine.h"
+#include "ntp_rfc.h"
 #include "ntp_select.h"
 #include "ntp_stdlib.h"
 #include "ntp_string.h"
@@ -730,19 +731,10 @@ transmit(
 
     /*
      * If we're here, send another message to the server.  Fill in
-     * the packet and let 'er rip.
+     * the packet and let 'er rip. Client data minimization zeros
+     * unused identifying fields (draft-ietf-ntp-data-minimization).
      */
-    xpkt.li_vn_mode = PKT_LI_VN_MODE(LEAP_NOTINSYNC,
-                                     sys_version, MODE_CLIENT);
-    xpkt.stratum = STRATUM_TO_PKT(STRATUM_UNSPEC);
-    xpkt.ppoll = NTP_MINPOLL;
-    xpkt.precision = NTPDATE_PRECISION;
-    xpkt.rootdelay = htonl(NTPDATE_DISTANCE);
-    xpkt.rootdisp = htonl(NTPDATE_DISP);
-    xpkt.refid = htonl(NTPDATE_REFID);
-    L_CLR(&xpkt.reftime);
-    L_CLR(&xpkt.org);
-    L_CLR(&xpkt.rec);
+    ntp_minimize_client_header(&xpkt, sys_version, NTP_MINPOLL);
 
     /*
      * Determine whether to authenticate or not.	If so,

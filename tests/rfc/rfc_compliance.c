@@ -127,6 +127,20 @@ test_client_data_minimization(void)
     expect_true("minimized org is 0", L_ISZERO(&pkt.org));
     expect_true("minimized rec is 0", L_ISZERO(&pkt.rec));
     expect_true("minimized poll preserved", pkt.ppoll == 6);
+    expect_true("minimized version preserved",
+                PKT_VERSION(pkt.li_vn_mode) == NTP_VERSION);
+
+    /* Shared helper used by ntpd, ntpdate, and sntp client transmits. */
+    memset(&pkt, 0xff, sizeof(pkt));
+    ntp_minimize_client_header(&pkt, NTP_OLDVERSION, NTP_MINPOLL);
+    expect_true("ntpdate-style poll is NTP_MINPOLL",
+                pkt.ppoll == NTP_MINPOLL);
+    expect_true("old-version client still MODE_CLIENT",
+                PKT_MODE(pkt.li_vn_mode) == MODE_CLIENT);
+    expect_true("old-version client LI is 0",
+                PKT_LEAP(pkt.li_vn_mode) == LEAP_NOWARNING);
+    expect_true("old-version bits preserved",
+                PKT_VERSION(pkt.li_vn_mode) == NTP_OLDVERSION);
 }
 
 

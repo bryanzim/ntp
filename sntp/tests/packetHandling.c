@@ -53,12 +53,16 @@ void test_GenerateUnauthenticatedPacket(void)
     TEST_ASSERT_EQUAL(LEN_PKT_NOMAC,
                       generate_pkt(&testpkt, &xmt, 0, NULL));
 
-    TEST_ASSERT_EQUAL(LEAP_NOTINSYNC, PKT_LEAP(testpkt.li_vn_mode));
+    TEST_ASSERT_EQUAL(LEAP_NOWARNING, PKT_LEAP(testpkt.li_vn_mode));
     TEST_ASSERT_EQUAL(NTP_VERSION, PKT_VERSION(testpkt.li_vn_mode));
     TEST_ASSERT_EQUAL(MODE_CLIENT, PKT_MODE(testpkt.li_vn_mode));
 
     TEST_ASSERT_EQUAL(STRATUM_UNSPEC, PKT_TO_STRATUM(testpkt.stratum));
     TEST_ASSERT_EQUAL(8, testpkt.ppoll);
+    TEST_ASSERT_EQUAL(0, testpkt.precision);
+    TEST_ASSERT_EQUAL(0, testpkt.rootdelay);
+    TEST_ASSERT_EQUAL(0, testpkt.rootdisp);
+    TEST_ASSERT_EQUAL(0, testpkt.refid);
 
     TVTOTS(&xmt, &expected_xmt);
     NTOHL_FP(&testpkt.xmt, &actual_xmt);
@@ -100,12 +104,16 @@ void test_GenerateAuthenticatedPacket(void)
                       generate_pkt(&testpkt, &xmt, testkey.key_id,
                                    &testkey));
 
-    TEST_ASSERT_EQUAL(LEAP_NOTINSYNC, PKT_LEAP(testpkt.li_vn_mode));
+    TEST_ASSERT_EQUAL(LEAP_NOWARNING, PKT_LEAP(testpkt.li_vn_mode));
     TEST_ASSERT_EQUAL(NTP_VERSION, PKT_VERSION(testpkt.li_vn_mode));
     TEST_ASSERT_EQUAL(MODE_CLIENT, PKT_MODE(testpkt.li_vn_mode));
 
     TEST_ASSERT_EQUAL(STRATUM_UNSPEC, PKT_TO_STRATUM(testpkt.stratum));
     TEST_ASSERT_EQUAL(8, testpkt.ppoll);
+    TEST_ASSERT_EQUAL(0, testpkt.precision);
+    TEST_ASSERT_EQUAL(0, testpkt.rootdelay);
+    TEST_ASSERT_EQUAL(0, testpkt.rootdisp);
+    TEST_ASSERT_EQUAL(0, testpkt.refid);
 
     TVTOTS(&xmt, &expected_xmt);
     NTOHL_FP(&testpkt.xmt, &actual_xmt);
