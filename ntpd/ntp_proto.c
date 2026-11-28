@@ -1340,17 +1340,26 @@ void receive(
          */
         if (peer->keyid != skeyid)
         {
-            int allow_unsigned_kod = 0;
+            int allow = 0;
 
+            /*
+             * N20/N23: unsigned org-matched RATE KoD only.
+             * DENY/RSTR still require a MAC on keyed peers.
+             */
             if ((0 == skeyid) && (0 == has_mac) &&
                 (kiss_code_check(hisleap, hisstratum, hismode,
-                                 pkt->refid) != NOKISS) &&
+                                 pkt->refid) == RATEKISS) &&
                 ntp_org_match_nonzero(&p_org,
                                       peer_kod_expected_org(peer)))
             {
-                allow_unsigned_kod = 1;
+                allow = 1;
             }
-            if (!allow_unsigned_kod)
+            /* N21: crypto-NAK continues to valid_NAK handling. */
+            else if ((0 == skeyid) && (is_authentic == AUTH_CRYPTO))
+            {
+                allow = 1;
+            }
+            if (!allow)
             {
                 DPRINTF(2, ("receive: drop: Wanted keyID %d, got %d from %s\n",
                             peer->keyid, skeyid,
@@ -2444,7 +2453,9 @@ void receive(
     }
     else if (!AUTH(peer->keyid || has_mac ||
                        (restrict_mask & RES_DONTTRUST),
-                   is_authentic))
+                   is_authentic) &&
+             !ntp_allow_unsigned_rate_kod((kissCode == RATEKISS),
+                                          has_mac))
     {
 
         if (peer->flash & PKT_TEST_MASK)

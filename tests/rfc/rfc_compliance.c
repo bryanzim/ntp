@@ -265,6 +265,12 @@ test_rate_limit_kod_unsigned(void)
     expect_true("unsigned KoD has no MAC trailer",
                 ntp_unsigned_kod_sendlen() <
                     (int)(LEN_PKT_NOMAC + MIN_MAC_LEN));
+    expect_true("unsigned RATE allowed past AUTH (N23)",
+                ntp_allow_unsigned_rate_kod(1, 0));
+    expect_true("RATE with MAC not unsigned path",
+                !ntp_allow_unsigned_rate_kod(1, 20));
+    expect_true("non-RATE unsigned not exempt",
+                !ntp_allow_unsigned_rate_kod(0, 0));
 }
 
 static void
