@@ -2253,10 +2253,19 @@ void receive(
     }
     else if (peer->flip == 0)
     {
-        if (0)
+        /*
+         * RFC 5905 §8 TEST3: basic-mode non-broadcast needs nonzero
+         * rec (N8). Do this before org accept so a zero-rec reply
+         * cannot invalidate aorg/nonce.
+         */
+        if (ntp_basic_mode_zero_rec(peer->flip, hismode, &p_rec))
         {
+            peer->flash |= TEST3; /* unsynch */
+            msyslog(LOG_INFO,
+                    "receive: zero receive timestamp from %s@%s",
+                    hm_str, ntoa(&peer->srcadr));
         }
-        else if (L_ISZERO(&p_org))
+        if (L_ISZERO(&p_org))
         {
             const char* action;
 
@@ -2328,13 +2337,14 @@ void receive(
                 }
             }
         }
-        else
+        else if (!(peer->flash & PKT_TEST_MASK))
         {
             /*
              * Accepted basic-mode reply: invalidate the expected
              * origin so a replay fails TEST2. Classic mode stored the
              * wire xmt in aorg; LOOPNONCE stores it in nonce.
              * Keep xmt_local for process_packet offset math.
+             * Skip if zero-rec already lit TEST3 (N8).
              */
             L_CLR(&peer->aorg);
             if (peer->flags & FLAG_LOOPNONCE)

@@ -256,6 +256,27 @@ test_peer_xmt_local_offset_t1(void)
 }
 
 static void
+test_basic_mode_zero_rec(void)
+{
+    l_fp zero;
+    l_fp nonzero;
+
+    ZERO(zero);
+    nonzero.l_ui = 1;
+    nonzero.l_uf = 0;
+    expect_true("basic server zero rec is TEST3",
+                ntp_basic_mode_zero_rec(0, MODE_SERVER, &zero));
+    expect_true("basic client zero rec is TEST3",
+                ntp_basic_mode_zero_rec(0, MODE_CLIENT, &zero));
+    expect_true("basic nonzero rec ok",
+                !ntp_basic_mode_zero_rec(0, MODE_SERVER, &nonzero));
+    expect_true("broadcast zero rec not gated here",
+                !ntp_basic_mode_zero_rec(0, MODE_BROADCAST, &zero));
+    expect_true("interleave zero rec not gated here",
+                !ntp_basic_mode_zero_rec(1, MODE_SERVER, &zero));
+}
+
+static void
 test_zero_xmt_keeps_xmt_local(void)
 {
     /*
@@ -604,6 +625,7 @@ int main(void)
     test_client_xmt_nonce();
     test_peer_xmt_local_offset_t1();
     test_zero_xmt_keeps_xmt_local();
+    test_basic_mode_zero_rec();
     test_peer_expected_org_pool_match();
     test_peer_kod_expected_org_all_flips();
     test_step_cleared_org_rejects_unmatched();
