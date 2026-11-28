@@ -2688,6 +2688,13 @@ void receive(
         peer->selbroken++; /* Increment the KoD count */
         report_event(PEVNT_RATE, peer, NULL);
         /* Never lower minpoll (RFC 8633 §5.4 — increase poll only). */
+        if (ntp_rate_kod_limited_by_maxpoll(kod_poll, peer->maxpoll))
+        {
+            msyslog(LOG_INFO,
+                    "RATE KoD from %s poll %u limited by maxpoll %u (N38)",
+                    ntoa(&peer->srcadr), (unsigned)kod_poll,
+                    (unsigned)peer->maxpoll);
+        }
         peer->minpoll = ntp_rate_kod_minpoll(kod_poll, peer->minpoll,
                                              peer->maxpoll);
         peer->ppoll = peer->minpoll;

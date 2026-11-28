@@ -85,6 +85,18 @@ ntp_rate_kod_minpoll(
 }
 
 /*
+ * True when the RATE KoD asks for a longer poll than maxpoll allows
+ * (N38). The client keeps maxpoll; operators should raise it.
+ */
+static inline int
+ntp_rate_kod_limited_by_maxpoll(
+    u_char kod_poll,
+    u_char maxpoll)
+{
+    return (kod_poll > maxpoll);
+}
+
+/*
  * Symmetric-key request: refuse to mobilize or answer with a key the
  * source IP is not trusted for (N32). keyid 0 / Autokey skip.
  */

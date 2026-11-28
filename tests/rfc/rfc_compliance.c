@@ -71,6 +71,12 @@ test_rfc8633_kod_poll_clamp(void)
                 ntp_rate_kod_minpoll(10, 10, 10) == 10);
     expect_true("RATE minpoll when maxpoll below configured",
                 ntp_rate_kod_minpoll(6, 10, 8) == 8);
+    expect_true("RATE limited by maxpoll when kod above (N38)",
+                ntp_rate_kod_limited_by_maxpoll(13, 10));
+    expect_true("RATE not limited when kod at maxpoll",
+                !ntp_rate_kod_limited_by_maxpoll(10, 10));
+    expect_true("RATE not limited when kod below maxpoll",
+                !ntp_rate_kod_limited_by_maxpoll(8, 10));
 }
 
 static void
