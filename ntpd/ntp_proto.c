@@ -2124,8 +2124,14 @@ void receive(
          * the most recent packet, authenticated or not.
          */
     }
-    else if (((FLAG_LOOPNONCE & peer->flags) && L_ISEQU(&peer->nonce, &p_xmt)) || (!(FLAG_LOOPNONCE & peer->flags) && L_ISEQU(&peer->xmt, &p_xmt)))
+    else if (L_ISEQU(&peer->xmt, &p_xmt))
     {
+        /*
+         * Duplicate server transmit timestamp (RFC 5905 TEST1).
+         * Always compare against the previous server xmt in peer->xmt;
+         * peer->nonce is our outbound wire stamp under FLAG_LOOPNONCE
+         * and must not be used here.
+         */
         DPRINTF(2, ("receive: drop: Duplicate xmit\n"));
         peer->flash |= TEST1; /* duplicate */
         peer->oldpkt++;
@@ -2330,8 +2336,18 @@ void receive(
         }
         else
         {
+            /*
+             * Accepted basic-mode reply: invalidate the expected
+             * origin so a replay fails TEST2. Classic mode stored the
+             * wire xmt in aorg; LOOPNONCE stores it in nonce.
+             * Keep xmt_local for process_packet offset math.
+             */
             L_CLR(&peer->aorg);
-            /* XXX: FLAG_LOOPNONCE */
+            if (peer->flags & FLAG_LOOPNONCE)
+            {
+                L_CLR(&peer->nonce);
+                peer->flags &= ~FLAG_LOOPNONCE;
+            }
         }
 
         /*
@@ -2782,6 +2798,7 @@ void receive(
      * more flashers. Leave if the packet is not good.
      */
     process_packet(peer, pkt, rbufp->recv_length);
+    L_CLR(&peer->xmt_local); /* T1 consumed; avoid reuse on replay */
     /* Bug 2734: TEST3 prevents initial interleave sync */
     if ((~TEST3 & peer->flash) & PKT_TEST_MASK)
     {
@@ -3083,10 +3100,10 @@ void process_packet(
         L_SUB(&ci, &peer->dst);
         LFPTOD(&ci, t34);
         ci = p_rec; /* t2 - t1 */
-        if (peer->flags & FLAG_LOOPNONCE)
+        if (!L_ISZERO(&peer->xmt_local))
         {
             /* Wire xmt was a nonce; local T1 is in xmt_local
-             * (aorg may already have been cleared in receive()). */
+             * (receive() may already have cleared aorg/nonce). */
             L_SUB(&ci, &peer->xmt_local);
         }
         else

@@ -215,6 +215,32 @@ test_peer_xmt_local_offset_t1(void)
                 L_ISEQU(&peer.xmt_local, &t1));
     expect_true("LOOPNONCE expected org is nonce not aorg",
                 L_ISEQU(peer_expected_org(&peer), &wire));
+    /* Accept path drops LOOPNONCE/nonce but keeps xmt_local for offset. */
+    L_CLR(&peer.nonce);
+    peer.flags &= ~FLAG_LOOPNONCE;
+    expect_true("offset T1 still available after org invalidate",
+                !L_ISZERO(&peer.xmt_local) && L_ISEQU(&peer.xmt_local, &t1));
+    expect_true("replay sees cleared expected org after accept",
+                L_ISZERO(peer_expected_org(&peer)));
+}
+
+static void
+test_loopnonce_replay_clears_expected_org(void)
+{
+    struct peer peer;
+    l_fp wire_nonce;
+
+    memset(&peer, 0, sizeof(peer));
+    wire_nonce.l_ui = 0xfeedfaceU;
+    wire_nonce.l_uf = 0x0badf00dU;
+    peer.nonce = wire_nonce;
+    peer.flags = FLAG_LOOPNONCE;
+    /* Simulate accept path: clear nonce and drop LOOPNONCE. */
+    L_CLR(&peer.aorg);
+    L_CLR(&peer.nonce);
+    peer.flags &= ~FLAG_LOOPNONCE;
+    expect_true("accepted LOOPNONCE reply clears expected org",
+                L_ISZERO(peer_expected_org(&peer)));
 }
 
 static void
@@ -369,6 +395,7 @@ int main(void)
     test_client_xmt_nonce();
     test_peer_xmt_local_offset_t1();
     test_peer_expected_org_pool_match();
+    test_loopnonce_replay_clears_expected_org();
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();
     test_rfc5905_peer_event_deny_defined();
