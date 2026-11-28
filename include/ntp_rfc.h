@@ -262,4 +262,54 @@ ntp_basic_mode_zero_rec(
             L_ISZERO(p_rec));
 }
 
+/*
+ * Flash-failed basic-mode packets must not commit peer state
+ * (rec/dst/xmt/ppoll/timelastrec). Spoofed TEST2/TEST3 can otherwise
+ * pin ppoll to minpoll (N11).
+ */
+static inline int
+ntp_basic_mode_skip_state_commit(
+    int flip,
+    u_char hismode,
+    u_short flash)
+{
+    return ((flip == 0) && (hismode != MODE_BROADCAST) &&
+            ((flash & (TEST2 | TEST3)) != 0));
+}
+
+/*
+ * Pool/manycast solicitation match requires nonzero org on both sides
+ * so a pre-xmit aorg==0 association cannot mobilize on org=0 (N12).
+ */
+static inline int
+ntp_org_match_nonzero(
+    const l_fp* p_org,
+    const l_fp* expected)
+{
+    return (!L_ISZERO(p_org) && !L_ISZERO(expected) &&
+            L_ISEQU(p_org, expected));
+}
+
+/*
+ * Accept NTPv4 and prior credible versions only (N13).
+ */
+static inline int
+ntp_version_acceptable(
+    u_char version)
+{
+    return ((version >= NTP_OLDVERSION) && (version <= NTP_VERSION));
+}
+
+/*
+ * RFC 5905 §8 TEST7-ish: root distance (rootdelay/2 + rootdisp)
+ * must be below MAXDISPERSE (N19).
+ */
+static inline int
+ntp_rootdist_acceptable(
+    double rootdelay,
+    double rootdisp)
+{
+    return ((rootdelay / 2.0 + rootdisp) < MAXDISPERSE);
+}
+
 #endif /* NTP_RFC_H */

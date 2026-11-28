@@ -256,6 +256,24 @@ test_peer_xmt_local_offset_t1(void)
 }
 
 static void
+test_basic_mode_skip_state_commit(void)
+{
+    expect_true("TEST2 basic skips state commit",
+                ntp_basic_mode_skip_state_commit(0, MODE_SERVER, TEST2));
+    expect_true("TEST3 basic skips state commit",
+                ntp_basic_mode_skip_state_commit(0, MODE_SERVER, TEST3));
+    expect_true("TEST2|TEST3 basic skips state commit",
+                ntp_basic_mode_skip_state_commit(0, MODE_CLIENT,
+                                                 (u_short)(TEST2 | TEST3)));
+    expect_true("clean basic commits state",
+                !ntp_basic_mode_skip_state_commit(0, MODE_SERVER, 0));
+    expect_true("broadcast TEST2 does not use this gate",
+                !ntp_basic_mode_skip_state_commit(0, MODE_BROADCAST, TEST2));
+    expect_true("interleave TEST3 does not use this gate",
+                !ntp_basic_mode_skip_state_commit(1, MODE_SERVER, TEST3));
+}
+
+static void
 test_basic_mode_zero_rec(void)
 {
     l_fp zero;
@@ -664,6 +682,7 @@ int main(void)
     test_peer_xmt_local_offset_t1();
     test_zero_xmt_keeps_xmt_local();
     test_basic_mode_zero_rec();
+    test_basic_mode_skip_state_commit();
     test_peer_expected_org_pool_match();
     test_peer_kod_expected_org_all_flips();
     test_step_cleared_org_rejects_unmatched();

@@ -2510,6 +2510,19 @@ void receive(
 
 
     /*
+     * Flash-failed basic-mode packets must not commit peer state
+     * or adopt ppoll (N11). Interleaved TEST3 may still continue
+     * for Bug 2734 after process_packet.
+     */
+    if (ntp_basic_mode_skip_state_commit(peer->flip, hismode,
+                                         peer->flash))
+    {
+        DPRINTF(2, ("receive: drop: flash %#x before state commit from %s\n",
+                    peer->flash, ntoa(&peer->srcadr)));
+        return;
+    }
+
+    /*
     ** Update the state variables.
     */
     if (peer->flip == 0)
