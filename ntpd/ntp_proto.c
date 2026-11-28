@@ -2639,14 +2639,13 @@ void receive(
 
     /*
      * Flash-failed basic-mode packets must not commit peer state
-     * or adopt ppoll (N11). Interleaved TEST3 may still continue
-     * for Bug 2734 after process_packet when p_rec is usable;
-     * zero-rec interleaved TEST3 must not commit (N40).
+     * or adopt ppoll (N11). Interleaved TEST2, zero-rec, or zero-xmt
+     * must not commit (N40/N43); Bug 2734 nonzero-rec TEST3 may.
      */
     if (ntp_basic_mode_skip_state_commit(flip_at_entry, hismode,
                                          peer->flash) ||
-        ntp_interleave_skip_zero_rec_commit(flip_at_entry, peer->flash,
-                                            &p_rec))
+        ntp_interleave_skip_flash_commit(flip_at_entry, peer->flash,
+                                         &p_rec, &p_xmt))
     {
         DPRINTF(2, ("receive: drop: flash %#x before state commit from %s\n",
                     peer->flash, ntoa(&peer->srcadr)));

@@ -336,8 +336,36 @@ ntp_basic_mode_skip_state_commit(
 }
 
 /*
- * Interleaved TEST3 with a zero receive timestamp must not commit
- * xmt/ppoll/rec/dst (N40). Bug 2734 still allows nonzero-rec recovery.
+ * Interleaved flash that must not commit xmt/ppoll/rec/dst:
+ * - TEST2 (org != dst) (N43)
+ * - TEST3 with zero p_rec (N40)
+ * - TEST3 with zero p_xmt (would overwrite peer->xmt with 0) (N43)
+ * Bug 2734 nonzero-rec TEST3 with nonzero xmt still commits.
+ */
+static inline int
+ntp_interleave_skip_flash_commit(
+    int flip,
+    u_short flash,
+    const l_fp* p_rec,
+    const l_fp* p_xmt)
+{
+    if (flip == 0)
+    {
+        return 0;
+    }
+    if (flash & TEST2)
+    {
+        return 1;
+    }
+    if ((flash & TEST3) == 0)
+    {
+        return 0;
+    }
+    return (L_ISZERO(p_rec) || L_ISZERO(p_xmt));
+}
+
+/*
+ * Compatibility wrapper for N40 zero-rec-only checks in tests.
  */
 static inline int
 ntp_interleave_skip_zero_rec_commit(
@@ -345,7 +373,12 @@ ntp_interleave_skip_zero_rec_commit(
     u_short flash,
     const l_fp* p_rec)
 {
-    return ((flip != 0) && ((flash & TEST3) != 0) && L_ISZERO(p_rec));
+    l_fp nonzero_xmt;
+
+    nonzero_xmt.l_ui = 1;
+    nonzero_xmt.l_uf = 0;
+    return ntp_interleave_skip_flash_commit(flip, flash, p_rec,
+                                            &nonzero_xmt);
 }
 
 /*

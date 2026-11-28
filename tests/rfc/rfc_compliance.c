@@ -385,6 +385,18 @@ test_interleave_zero_rec_commit(void)
                 !ntp_interleave_skip_zero_rec_commit(0, TEST3, &zero));
     expect_true("interleave clean zero rec not this gate",
                 !ntp_interleave_skip_zero_rec_commit(1, 0, &zero));
+    expect_true("interleave TEST2 skips commit (N43)",
+                ntp_interleave_skip_flash_commit(1, TEST2, &nonzero,
+                                                 &nonzero));
+    expect_true("interleave TEST3 zero xmt skips commit (N43)",
+                ntp_interleave_skip_flash_commit(1, TEST3, &nonzero,
+                                                 &zero));
+    expect_true("interleave TEST3 nonzero rec+xmt commits (Bug 2734)",
+                !ntp_interleave_skip_flash_commit(1, TEST3, &nonzero,
+                                                  &nonzero));
+    expect_true("basic mode not gated by interleave flash helper",
+                !ntp_interleave_skip_flash_commit(0, TEST2, &nonzero,
+                                                  &nonzero));
     expect_true("interleave allow rec commit needs nonzero (N40)",
                 ntp_interleave_allow_rec_commit(1, &nonzero));
     expect_true("interleave disallow zero rec commit",
