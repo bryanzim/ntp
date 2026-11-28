@@ -14,6 +14,7 @@
 #include "ntp_config.h"
 #include "ntp_io.h"
 #include "ntp_machine.h"
+#include "ntp_rfc.h"
 #include "ntp_stdlib.h"
 #include "ntp_syslog.h"
 #include "ntpd.h"
@@ -1258,6 +1259,18 @@ int ntpdmain(
      * since this will definitely be different for the gizmo board.
      */
     getconfig(argc, argv);
+
+    /*
+     * RFC 8633 §3.2: advise when fewer than four diverse sources are
+     * configured. Selection still uses sys_minsane (default 1).
+     */
+    if (peer_associations < NTP_BCP_MIN_SOURCES)
+    {
+        msyslog(LOG_NOTICE,
+                "RFC 8633: only %d time source association(s); "
+                "prefer at least %d diverse sources",
+                peer_associations, NTP_BCP_MIN_SOURCES);
+    }
 
     if (-1 == cur_memlock)
     {
