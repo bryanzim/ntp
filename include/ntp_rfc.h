@@ -325,6 +325,27 @@ ntp_mode7_nokey_counts_badauth(void)
 }
 
 /*
+ * Mode-7 format / length drops bump sys_badlength (N70).
+ */
+static inline int
+ntp_mode7_fmt_counts_badlength(void)
+{
+    return 1;
+}
+
+/*
+ * When both !mod_okay and missing key, count restricted only (N71).
+ * Missing-key badauth applies only when the request is otherwise allowed.
+ */
+static inline int
+ntp_mode7_nokey_badauth_when_mod_okay(
+    int mod_okay,
+    int have_key)
+{
+    return (mod_okay && !have_key && ntp_mode7_nokey_counts_badauth());
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */

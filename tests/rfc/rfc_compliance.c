@@ -153,6 +153,8 @@ test_mobilize_keyid_ip_check(void)
                 ntp_mode7_badlen_log_info());
     expect_true("mode-7 missing key counts badauth (N69)",
                 ntp_mode7_nokey_counts_badauth());
+    expect_true("mode-7 FMT drops count badlength (N70)",
+                ntp_mode7_fmt_counts_badlength());
     expect_true("NEWPASS authIP logs with source address (N51)",
                 ntp_authip_fail_log_with_source());
     expect_true("fxmit/mobilize authIP also log with source (N55)",

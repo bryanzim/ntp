@@ -537,6 +537,11 @@ void process_private(
     ec = 0;
     if ((++ec, ISRESPONSE(inpkt->rm_vn_mode)) || (++ec, ISMORE(inpkt->rm_vn_mode)) || (++ec, INFO_VERSION(inpkt->rm_vn_mode) > NTP_VERSION) || (++ec, INFO_VERSION(inpkt->rm_vn_mode) < NTP_OLDVERSION) || (++ec, INFO_SEQ(inpkt->auth_seq) != 0) || (++ec, INFO_ERR(inpkt->err_nitems) != 0) || (++ec, INFO_MBZ(inpkt->mbz_itemsize) != 0) || (++ec, rbufp->recv_length < (int)REQ_LEN_HDR))
     {
+        /* N70: surface format drops in sysstats.badlength. */
+        if (ntp_mode7_fmt_counts_badlength())
+        {
+            sys_badlength++;
+        }
         NLOG(NLOG_SYSEVENT)
         if (current_time >= quiet_until)
         {
@@ -609,6 +614,10 @@ void process_private(
     {
         DPRINTF(3, ("process_private: wrong item size, received %d, should be %d or %d\n",
                     temp_size, proc->sizeofitem, proc->v6_sizeofitem));
+        if (ntp_mode7_fmt_counts_badlength())
+        {
+            sys_badlength++;
+        }
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -617,6 +626,10 @@ void process_private(
          (recv_len - REQ_LEN_HDR)))
     {
         DPRINTF(3, ("process_private: not enough data\n"));
+        if (ntp_mode7_fmt_counts_badlength())
+        {
+            sys_badlength++;
+        }
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -630,6 +643,10 @@ void process_private(
         client_v6_capable = 0;
         break;
     default:
+        if (ntp_mode7_fmt_counts_badlength())
+        {
+            sys_badlength++;
+        }
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -650,6 +667,10 @@ void process_private(
                          INFO_NITEMS(inpkt->err_nitems)) +
                         REQ_TAIL_MIN))
         {
+            if (ntp_mode7_fmt_counts_badlength())
+            {
+                sys_badlength++;
+            }
             req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
             return;
         }
