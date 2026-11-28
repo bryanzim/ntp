@@ -540,15 +540,16 @@ test_sntp_ucst_completes_on_usable_or_kod(void)
     expect_true("usable length completes query", LEN_PKT_NOMAC > 0);
     expect_true("KOD_DEMOBILIZE completes query", kod_demobilize == -4);
     expect_true("KOD_RATE completes query", kod_rate == -5);
+    expect_true("SERVER_UNUSEABLE completes query (N16)",
+                server_unuseable == -1);
     expect_true("PACKET_UNUSEABLE does not complete",
                 packet_unuseable < 0 && packet_unuseable != kod_demobilize &&
-                    packet_unuseable != kod_rate);
-    expect_true("SERVER_UNUSEABLE does not complete",
-                server_unuseable < 0 && server_unuseable != kod_demobilize &&
-                    server_unuseable != kod_rate);
+                    packet_unuseable != kod_rate &&
+                    packet_unuseable != server_unuseable);
     expect_true("SERVER_AUTH_FAIL does not complete",
                 server_auth_fail < 0 && server_auth_fail != kod_demobilize &&
-                    server_auth_fail != kod_rate);
+                    server_auth_fail != kod_rate &&
+                    server_auth_fail != server_unuseable);
 }
 
 static void

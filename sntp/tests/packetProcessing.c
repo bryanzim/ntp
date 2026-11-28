@@ -500,8 +500,8 @@ void test_UcstReplyCompletesQuery(void)
     TEST_ASSERT_TRUE(sntp_ucst_reply_completes_query(LEN_PKT_NOMAC));
     TEST_ASSERT_TRUE(sntp_ucst_reply_completes_query(KOD_DEMOBILIZE));
     TEST_ASSERT_TRUE(sntp_ucst_reply_completes_query(KOD_RATE));
+    TEST_ASSERT_TRUE(sntp_ucst_reply_completes_query(SERVER_UNUSEABLE));
     TEST_ASSERT_FALSE(sntp_ucst_reply_completes_query(PACKET_UNUSEABLE));
-    TEST_ASSERT_FALSE(sntp_ucst_reply_completes_query(SERVER_UNUSEABLE));
     TEST_ASSERT_FALSE(sntp_ucst_reply_completes_query(SERVER_AUTH_FAIL));
 }
 

@@ -41,9 +41,16 @@ static inline int
 sntp_ucst_reply_completes_query(
     int process_pkt_rc)
 {
+    /*
+     * Usable replies and KoD complete the query. Origin-validated
+     * but unusable results (SERVER_UNUSEABLE) also complete so we
+     * do not wait out the full timeout (N16). Junk / auth failures
+     * keep waiting for a better packet.
+     */
     return ((process_pkt_rc > 0) ||
             (process_pkt_rc == KOD_DEMOBILIZE) ||
-            (process_pkt_rc == KOD_RATE));
+            (process_pkt_rc == KOD_RATE) ||
+            (process_pkt_rc == SERVER_UNUSEABLE));
 }
 
 /*
