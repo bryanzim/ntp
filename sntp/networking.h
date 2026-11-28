@@ -33,6 +33,19 @@
 #define KOD_RATE -5         /* KOD packet with code RATE, reduce poll intervall */
 #define BROADCAST_FAILED -6
 
+/*
+ * True when a unicast process_pkt result should complete the query
+ * (mark done / dec_pending). Junk and auth failures must not (N9).
+ */
+static inline int
+sntp_ucst_reply_completes_query(
+    int process_pkt_rc)
+{
+    return ((process_pkt_rc > 0) ||
+            (process_pkt_rc == KOD_DEMOBILIZE) ||
+            (process_pkt_rc == KOD_RATE));
+}
+
 /* prototypes */
 int sendpkt(SOCKET rsock, sockaddr_u* dest, struct pkt* pkt, int len);
 int recvdata(SOCKET rsock, sockaddr_u* sender, void* rdata,

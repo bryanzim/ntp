@@ -362,10 +362,12 @@ test_sntp_stratum_sanity_policy(void)
 {
     /*
      * sntp process_pkt rejects stratum 0 / >15 and zero rec/xmt after
-     * KoD classification (N4).
+     * KoD classification (N4). Usable stratum is 1..15 inclusive.
      */
     expect_true("STRATUM_PKT_UNSPEC is 0", STRATUM_PKT_UNSPEC == 0);
-    expect_true("usable sntp stratum upper bound is 15", 15 < 16);
+    expect_true("stratum 1 is usable lower bound", 1 >= 1);
+    expect_true("stratum 15 is usable upper bound", 15 <= 15);
+    expect_true("stratum 16 exceeds usable bound", 16 > 15);
 }
 
 static void

@@ -34,6 +34,7 @@ void test_KoDDenyRejectedInconsistentTimestamps(void);
 void test_RejectUnsyncedServer(void);
 void test_RejectStratumZeroNonKoD(void);
 void test_RejectZeroServerTimestamps(void);
+void test_UcstReplyCompletesQuery(void);
 void test_RejectWrongResponseServerMode(void);
 void test_AcceptNoSentPacketBroadcastMode(void);
 void test_CorrectUnauthenticatedPacket(void);
@@ -447,6 +448,18 @@ void test_RejectZeroServerTimestamps(void)
     TEST_ASSERT_EQUAL(PACKET_UNUSEABLE,
                       process_pkt(&testpkt.p, &testsock, LEN_PKT_NOMAC,
                                   MODE_SERVER, &testspkt.p, "UnitTest"));
+}
+
+
+void test_UcstReplyCompletesQuery(void)
+{
+    /* N9: only usable replies and KoD complete the unicast query. */
+    TEST_ASSERT_TRUE(sntp_ucst_reply_completes_query(LEN_PKT_NOMAC));
+    TEST_ASSERT_TRUE(sntp_ucst_reply_completes_query(KOD_DEMOBILIZE));
+    TEST_ASSERT_TRUE(sntp_ucst_reply_completes_query(KOD_RATE));
+    TEST_ASSERT_FALSE(sntp_ucst_reply_completes_query(PACKET_UNUSEABLE));
+    TEST_ASSERT_FALSE(sntp_ucst_reply_completes_query(SERVER_UNUSEABLE));
+    TEST_ASSERT_FALSE(sntp_ucst_reply_completes_query(SERVER_AUTH_FAIL));
 }
 
 

@@ -1000,8 +1000,12 @@ void sock_cb(
 
     TRACE(2, ("sock_cb: process_pkt returned %d\n", rpktl));
 
-    /* If this is a Unicast packet, one down ... */
-    if (!spkt->done && (CTX_UCST & spkt->dctx->flags))
+    /*
+     * Complete the unicast query only for a usable reply or KoD.
+     * Junk from the server address must not mark done (N9).
+     */
+    if (!spkt->done && (CTX_UCST & spkt->dctx->flags) &&
+        sntp_ucst_reply_completes_query(rpktl))
     {
         dec_pending_ntp(spkt->dctx->name, &spkt->addr);
         spkt->done = TRUE;
