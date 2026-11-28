@@ -682,6 +682,7 @@ void receive(
     int has_mac;                           /* length of MAC field */
     int authlen;                           /* offset of MAC field */
     auth_code is_authentic = AUTH_UNKNOWN; /* Was AUTH_NONE */
+    int basic_org_accepted = 0;            /* defer aorg clear until AUTH */
     nak_code crypto_nak_test;              /* result of crypto-NAK check */
     int retcode = AM_NOMATCH;              /* match code */
     keyid_t skeyid = 0U;                   /* key IDs */
@@ -2373,18 +2374,10 @@ void receive(
         else if (!(peer->flash & PKT_TEST_MASK))
         {
             /*
-             * Accepted basic-mode reply: invalidate the expected
-             * origin so a replay fails TEST2. Classic mode stored the
-             * wire xmt in aorg; LOOPNONCE stores it in nonce.
-             * Keep xmt_local for process_packet offset math.
-             * Skip if zero-rec already lit TEST3 (N8).
+             * Org matched: defer aorg/nonce invalidate until after
+             * AUTH succeeds so a bad-MAC reply cannot burn T1 (N26).
              */
-            L_CLR(&peer->aorg);
-            if (peer->flags & FLAG_LOOPNONCE)
-            {
-                L_CLR(&peer->nonce);
-                peer->flags &= ~FLAG_LOOPNONCE;
-            }
+            basic_org_accepted = 1;
         }
 
         /*
@@ -2488,6 +2481,42 @@ void receive(
 #endif /* AUTOKEY */
         DPRINTF(2, ("receive: drop: Bad or missing AUTH\n"));
         return;
+    }
+
+    /*
+     * AUTH succeeded: now invalidate expected org so a replay fails
+     * TEST2. Keep xmt_local for process_packet offset math (N26).
+     */
+    if (basic_org_accepted)
+    {
+        L_CLR(&peer->aorg);
+        if (peer->flags & FLAG_LOOPNONCE)
+        {
+            L_CLR(&peer->nonce);
+            peer->flags &= ~FLAG_LOOPNONCE;
+        }
+    }
+
+    /*
+     * Trusted-IP check before state/ppoll commit (N26).
+     */
+    switch (hismode)
+    {
+    case MODE_SERVER:
+    case MODE_BROADCAST:
+    case MODE_ACTIVE:
+    case MODE_PASSIVE:
+        if ((is_authentic == AUTH_OK) && skeyid &&
+            (skeyid <= NTP_MAXKEY) &&
+            !authistrustedip(skeyid, &peer->srcadr))
+        {
+            report_event(PEVNT_AUTH, peer, "authIP");
+            peer->badauth++;
+            return;
+        }
+        break;
+    default:
+        break;
     }
 
     /*
@@ -2643,49 +2672,6 @@ void receive(
                 stoa(&rbufp->recv_srcadr));
     }
     peer->ppoll = max(peer->minpoll, pkt->ppoll);
-
-
-    /*
-     * If:
-     *	- this is a *cast (uni-, broad-, or m-) server packet
-     *	- and it's symmetric-key authenticated
-     * then see if the sender's IP is trusted for this keyid.
-     * If it is, great - nothing special to do here.
-     * Otherwise, we should report and bail.
-     *
-     * Autokey-authenticated packets are accepted.
-     */
-
-    switch (hismode)
-    {
-    case MODE_SERVER:    /* server mode */
-    case MODE_BROADCAST: /* broadcast mode */
-    case MODE_ACTIVE:    /* symmetric active mode */
-    case MODE_PASSIVE:   /* symmetric passive mode */
-        if ((is_authentic == AUTH_OK) && skeyid && (skeyid <= NTP_MAXKEY) && !authistrustedip(skeyid, &peer->srcadr))
-        {
-            report_event(PEVNT_AUTH, peer, "authIP");
-            peer->badauth++;
-            return;
-        }
-        break;
-
-    case MODE_CLIENT: /* client mode */
-#if 0                 /* At this point, MODE_CONTROL is overloaded by MODE_BCLIENT */
-	    case MODE_CONTROL:		/* control mode */
-#endif
-    case MODE_PRIVATE: /* private mode */
-    case MODE_BCLIENT: /* broadcast client mode */
-        break;
-
-    case MODE_UNSPEC: /* unspecified (old version) */
-    default:
-        msyslog(LOG_INFO,
-                "receive: Unexpected mode (%d) in packet from %s",
-                hismode, ntoa(&peer->srcadr));
-        break;
-    }
-
 
     /*
      * That was hard and I am sweaty, but the packet is squeaky

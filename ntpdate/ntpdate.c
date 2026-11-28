@@ -919,6 +919,7 @@ receive(
     /*
      * Kiss-o'-Death (after origin check above). RATE/DENY/RSTR all
      * stop further queries to this server (RFC 5905 §7.4 / 8633 §5.4).
+     * Unsigned RATE is accepted; DENY/RSTR require auth when enabled.
      */
     if ((LEAP_NOTINSYNC == PKT_LEAP(rpkt->li_vn_mode)) &&
         (STRATUM_PKT_UNSPEC == rpkt->stratum))
@@ -938,6 +939,10 @@ receive(
         if (!memcmp("DENY", &rpkt->refid, 4) ||
             !memcmp("RSTR", &rpkt->refid, 4))
         {
+            if (sys_authenticate && !is_authentic)
+            {
+                return;
+            }
             msyslog(LOG_ERR, "%s %s KoD from server; stopping queries.",
                     stoa(&rbufp->recv_srcadr),
                     (!memcmp("DENY", &rpkt->refid, 4)) ? "DENY" : "RSTR");
@@ -949,6 +954,15 @@ receive(
             }
             return;
         }
+    }
+
+    /*
+     * N26: bad MAC must not record a sample or clear xmt, or the
+     * genuine reply will fail the org match.
+     */
+    if (!is_authentic)
+    {
+        return;
     }
 
     /*

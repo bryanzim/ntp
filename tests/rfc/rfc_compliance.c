@@ -374,11 +374,16 @@ test_loopnonce_replay_clears_expected_org(void)
     wire_nonce.l_uf = 0x0badf00dU;
     peer.nonce = wire_nonce;
     peer.flags = FLAG_LOOPNONCE;
-    /* Simulate accept path: clear nonce and drop LOOPNONCE. */
+    /*
+     * N26: org invalidate runs only after AUTH. Bad-MAC path keeps
+     * expected org; accept path clears it.
+     */
+    expect_true("pre-AUTH expected org still the wire nonce",
+                L_ISEQU(peer_expected_org(&peer), &wire_nonce));
     L_CLR(&peer.aorg);
     L_CLR(&peer.nonce);
     peer.flags &= ~FLAG_LOOPNONCE;
-    expect_true("accepted LOOPNONCE reply clears expected org",
+    expect_true("post-AUTH LOOPNONCE reply clears expected org",
                 L_ISZERO(peer_expected_org(&peer)));
 }
 
