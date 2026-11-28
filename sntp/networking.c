@@ -290,8 +290,15 @@ int process_pkt(
         ref_char = (char*)&rpkt->refid;
         TRACE(1, ("%s: Packet refid: %c%c%c%c\n", func_name,
                   ref_char[0U], ref_char[1U], ref_char[2U], ref_char[3U]));
-        /* If it's a KOD packet we'll just use the KOD information */
-        if (ref_char[0U] != 'X')
+        /*
+         * KoD only from MODE_SERVER with LI=unsync and consistent
+         * xmt/org/rec (matches ntpd kiss_code_check).
+         */
+        if ((ref_char[0U] != 'X') &&
+            (MODE_SERVER == PKT_MODE(rpkt->li_vn_mode)) &&
+            (LEAP_NOTINSYNC == PKT_LEAP(rpkt->li_vn_mode)) &&
+            L_ISEQU(&rpkt->xmt, &rpkt->org) &&
+            L_ISEQU(&rpkt->xmt, &rpkt->rec))
         {
             if (strncmp(ref_char, "DENY", 4) == 0)
             {
@@ -305,10 +312,6 @@ int process_pkt(
             {
                 return KOD_RATE;
             }
-            /*
-            ** There are other interesting kiss codes which
-            ** might be interesting for authentication.
-            */
         }
     }
     /* If the server is not synced it's not really useable for us */

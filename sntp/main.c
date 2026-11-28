@@ -1337,12 +1337,12 @@ int handle_pkt(
         break;
 
     case KOD_RATE:
-        /*
-        ** Hmm...
-        ** We should probably call add_entry() with an
-        ** expiration timestamp of several seconds in the future,
-        ** and back-off even more if we get more RATE responses.
-        */
+        addrtxt = stoa(host);
+        ref = (char*)&rpkt->refid;
+        msyslog(LOG_WARNING,
+                "KOD RATE from %s %s; backing off this server",
+                addrtxt, hostname);
+        (void)ref;
         break;
 
     case 1:
