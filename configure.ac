@@ -3011,15 +3011,15 @@ case "$ntp_libparse" in
 esac
 AC_MSG_RESULT([$ans])
 
-# if we have crypto, by default Autokey is enabled
+# RFC 8633 §4.2: Autokey SHOULD NOT be used; require explicit opt-in.
 AC_ARG_ENABLE(
     [autokey],
     AS_HELP_STRING(
 	[--enable-autokey],
-	[+ support NTP Autokey protocol]
+	[support NTP Autokey protocol (default: no)]
 	),
     [ntp_autokey=$enableval],
-    [ntp_autokey=$ntp_openssl]
+    [ntp_autokey=no]
 )
 case "$ntp_autokey" in
  no)

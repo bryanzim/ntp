@@ -116,12 +116,12 @@ test_client_data_minimization(void)
 static void
 test_rfc8633_autokey_disabled_policy(void)
 {
-#ifdef AUTOKEY
     /*
-     * Autokey may still exist on some Unix configure builds; Windows
-     * OpenSSL builds should leave AUTOKEY undefined (RFC 8633 §4.2).
+     * RFC 8633 §4.2: Autokey SHOULD NOT be used. Windows OpenSSL and
+     * autoconf defaults leave AUTOKEY undefined unless --enable-autokey.
      */
-    printf("NOTE: AUTOKEY is defined in this build (RFC 8633 advises against use)\n");
+#ifdef AUTOKEY
+    expect_true("AUTOKEY enabled only via explicit --enable-autokey", 0);
 #else
     expect_true("AUTOKEY undefined (RFC 8633 SHOULD NOT use Autokey)", 1);
 #endif
