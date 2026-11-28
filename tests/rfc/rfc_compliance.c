@@ -102,6 +102,14 @@ test_mobilize_keyid_ip_check(void)
                 ntp_authip_fail_reply_keyid() == 0);
     expect_true("mode-6 authIP fail also uses crypto-NAK keyid 0 (N41)",
                 ntp_authip_fail_reply_keyid() == 0);
+    expect_true("symmetric ACTIVE authIP NAKs when MAC present (N44)",
+                ntp_sym_authip_should_nak(MODE_ACTIVE, 1));
+    expect_true("symmetric PASSIVE authIP NAKs when MAC present (N44)",
+                ntp_sym_authip_should_nak(MODE_PASSIVE, 1));
+    expect_true("symmetric authIP no NAK without MAC",
+                !ntp_sym_authip_should_nak(MODE_ACTIVE, 0));
+    expect_true("MODE_SERVER authIP does not NAK here",
+                !ntp_sym_authip_should_nak(MODE_SERVER, 1));
 }
 
 static void

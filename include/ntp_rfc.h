@@ -122,12 +122,25 @@ ntp_fxmit_needs_authip_check(
 
 /*
  * On authIP failure for a verified MAC, reply with a crypto-NAK
- * (keyid 0) for parity with AUTH_ERROR (N37).
+ * (keyid 0) for parity with AUTH_ERROR (N37/N44).
  */
 static inline keyid_t
 ntp_authip_fail_reply_keyid(void)
 {
     return 0;
+}
+
+/*
+ * Symmetric ACTIVE/PASSIVE authIP failure should crypto-NAK when a
+ * MAC was present, matching the digest-fail path (N44).
+ */
+static inline int
+ntp_sym_authip_should_nak(
+    u_char hismode,
+    int has_mac)
+{
+    return (has_mac &&
+            ((hismode == MODE_ACTIVE) || (hismode == MODE_PASSIVE)));
 }
 
 /*

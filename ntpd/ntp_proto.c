@@ -2559,6 +2559,13 @@ void receive(
         {
             report_event(PEVNT_AUTH, peer, "authIP");
             peer->badauth++;
+            /* N44: match digest-fail crypto-NAK for symmetric peers. */
+            if (ntp_sym_authip_should_nak(hismode, has_mac))
+            {
+                fast_xmit(rbufp, MODE_ACTIVE,
+                          ntp_authip_fail_reply_keyid(),
+                          restrict_mask);
+            }
             return;
         }
         break;
