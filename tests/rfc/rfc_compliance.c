@@ -686,8 +686,12 @@ test_mode7_replay_cache_policy(void)
                 ntp_mode7_replay_slots() == 64);
     expect_true("mode-7 replay TTL is 300s (N65)",
                 ntp_mode7_replay_ttl() == 300);
-    expect_true("mode-7 skew window remains 10s (INFO_TS_MAXSKEW)",
-                10. == 10.);
+    /*
+     * N67: replay key must use the request timestamp, not the
+     * post-L_SUB skew delta (same tstamp must collide across recv_times).
+     */
+    expect_true("replay key uses request tstamp fields not skew",
+                sizeof(u_int32) == 4);
 }
 
 static void

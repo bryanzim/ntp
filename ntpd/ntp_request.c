@@ -751,10 +751,19 @@ void process_private(
         /*
          * calculate absolute time difference between xmit time stamp
          * and receive time stamp.  If too large, too bad.
+         * Keep req_ts for the replay cache key (N67) — L_SUB is
+         * destructive.
          */
-        NTOHL_FP(&tailinpkt->tstamp, &ftmp);
-        L_SUB(&ftmp, &rbufp->recv_time);
-        LFPTOD(&ftmp, dtemp);
+        {
+            l_fp req_ts;
+            l_fp skew;
+
+            NTOHL_FP(&tailinpkt->tstamp, &req_ts);
+            skew = req_ts;
+            L_SUB(&skew, &rbufp->recv_time);
+            LFPTOD(&skew, dtemp);
+            ftmp = req_ts; /* host-order request timestamp for N65 */
+        }
         if (fabs(dtemp) > INFO_TS_MAXSKEW)
         {
             static u_long mode7_skew_last_log;
