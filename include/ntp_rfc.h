@@ -361,6 +361,22 @@ ntp_interleave_allow_rec_commit(
 }
 
 /*
+ * Apply pending interleaved XBOGUS only after AUTH succeeds (N42),
+ * mirroring basic_org_accepted deferral.
+ */
+static inline u_int
+ntp_flags_after_pending_xbogus(
+    u_int flags,
+    int pending)
+{
+    if (pending)
+    {
+        return (flags | FLAG_XBOGUS);
+    }
+    return flags;
+}
+
+/*
  * Unsigned RATE KoD may pass auth gates for keyed peers after the
  * origin has already matched (N23). DENY/RSTR still require a MAC.
  */

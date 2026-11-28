@@ -391,6 +391,13 @@ test_interleave_zero_rec_commit(void)
                 !ntp_interleave_allow_rec_commit(1, &zero));
     expect_true("basic mode disallow rec commit helper",
                 !ntp_interleave_allow_rec_commit(0, &nonzero));
+    expect_true("pending XBOGUS applies FLAG_XBOGUS after AUTH (N42)",
+                (ntp_flags_after_pending_xbogus(0, 1) & FLAG_XBOGUS) != 0);
+    expect_true("no pending XBOGUS leaves flags unchanged",
+                ntp_flags_after_pending_xbogus(0, 0) == 0);
+    expect_true("pending XBOGUS preserves other flags",
+                ntp_flags_after_pending_xbogus(FLAG_CONFIG, 1) ==
+                    (FLAG_CONFIG | FLAG_XBOGUS));
 }
 
 static void

@@ -683,6 +683,7 @@ void receive(
     int authlen;                           /* offset of MAC field */
     auth_code is_authentic = AUTH_UNKNOWN; /* Was AUTH_NONE */
     int basic_org_accepted = 0;            /* defer aorg clear until AUTH */
+    int xbogus_pending = 0;                /* defer FLAG_XBOGUS until AUTH (N42) */
     int flip_at_entry = 0;                 /* flip before dynamic toggle (N31) */
     nak_code crypto_nak_test;              /* result of crypto-NAK check */
     int retcode = AM_NOMATCH;              /* match code */
@@ -2457,7 +2458,8 @@ void receive(
     {
         DPRINTF(2, ("receive: drop: Bogus packet in interleaved symmetric mode\n"));
         peer->bogusorg++;
-        peer->flags |= FLAG_XBOGUS;
+        /* Defer FLAG_XBOGUS until AUTH succeeds (N42). */
+        xbogus_pending = 1;
         peer->flash |= TEST2; /* bogus */
 #ifdef BUG3453
         return; /* Bogus packet, we are done */
@@ -2567,7 +2569,10 @@ void receive(
     /*
      * AUTH and authIP succeeded: invalidate expected org so a replay
      * fails TEST2. Keep xmt_local for process_packet offset math.
+     * Apply deferred interleaved XBOGUS only now (N42).
      */
+    peer->flags = ntp_flags_after_pending_xbogus(peer->flags,
+                                                 xbogus_pending);
     if (basic_org_accepted)
     {
         L_CLR(&peer->aorg);
