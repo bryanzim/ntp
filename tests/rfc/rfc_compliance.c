@@ -134,7 +134,8 @@ test_client_data_minimization(void)
     expect_true("minimized client LI is 0",
                 PKT_LEAP(pkt.li_vn_mode) == LEAP_NOWARNING);
     expect_true("minimized stratum is 0", pkt.stratum == 0);
-    expect_true("minimized precision is 0", pkt.precision == 0);
+    expect_true("minimized precision is 0x20",
+                pkt.precision == NTP_CLIENT_PRECISION_MINIMIZED);
     expect_true("minimized rootdelay is 0", pkt.rootdelay == 0);
     expect_true("minimized rootdisp is 0", pkt.rootdisp == 0);
     expect_true("minimized refid is 0", pkt.refid == 0);
@@ -162,7 +163,31 @@ test_client_data_minimization(void)
     expect_true("pool-style poll preserved", pkt.ppoll == 10);
     expect_true("pool-style root fields zeroed",
                 (pkt.rootdelay == 0) && (pkt.rootdisp == 0) &&
-                    (pkt.refid == 0) && (pkt.precision == 0));
+                    (pkt.refid == 0));
+    expect_true("pool-style precision minimized",
+                pkt.precision == NTP_CLIENT_PRECISION_MINIMIZED);
+}
+
+static void
+test_client_xmt_nonce(void)
+{
+    l_fp n1;
+    l_fp n2;
+    int rc1;
+    int rc2;
+
+    ntp_crypto_srandom();
+    rc1 = ntp_client_xmt_nonce(&n1);
+    rc2 = ntp_client_xmt_nonce(&n2);
+    if ((rc1 != 0) || (rc2 != 0))
+    {
+        printf("SKIP: CSPRNG unavailable for client xmt nonce\n");
+        return;
+    }
+    expect_true("client xmt nonce non-zero", !L_ISZERO(&n1));
+    expect_true("second client xmt nonce non-zero", !L_ISZERO(&n2));
+    expect_true("successive client xmt nonces differ",
+                !L_ISEQU(&n1, &n2));
 }
 
 
@@ -288,6 +313,7 @@ int main(void)
     test_rfc8915_nts_not_claimed();
     test_rfc8573_cmac_preferred_when_enabled();
     test_client_data_minimization();
+    test_client_xmt_nonce();
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();
     test_rfc5905_peer_event_deny_defined();

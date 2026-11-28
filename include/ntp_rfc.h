@@ -19,6 +19,9 @@
 #define NTP_HAVE_NTS 0
 #endif
 
+/* draft-ietf-ntp-data-minimization: CSPRNG client Transmit Timestamp */
+int ntp_client_xmt_nonce(l_fp* nonce);
+
 /*
  * True if ppoll is within the RFC 5905 poll range (before KoD clamp).
  */
@@ -61,9 +64,16 @@ ntp_rate_kod_peer_poll(
 }
 
 /*
+ * draft-ietf-ntp-data-minimization: Precision SHOULD be 0x20.
+ */
+#ifndef NTP_CLIENT_PRECISION_MINIMIZED
+#define NTP_CLIENT_PRECISION_MINIMIZED ((s_char)0x20)
+#endif
+
+/*
  * Zero client-identifying NTP header fields for a mode-3 request.
- * Transmit timestamp is left for the caller (nonce). Aligns with
- * draft-ietf-ntp-data-minimization / modern privacy guidance.
+ * Transmit timestamp is left for the caller (CSPRNG nonce). Aligns
+ * with draft-ietf-ntp-data-minimization / modern privacy guidance.
  */
 static inline void
 ntp_minimize_client_header(
@@ -74,7 +84,7 @@ ntp_minimize_client_header(
     pkt->li_vn_mode = PKT_LI_VN_MODE(LEAP_NOWARNING, version, MODE_CLIENT);
     pkt->stratum = STRATUM_PKT_UNSPEC;
     pkt->ppoll = ppoll;
-    pkt->precision = 0;
+    pkt->precision = NTP_CLIENT_PRECISION_MINIMIZED;
     pkt->rootdelay = 0;
     pkt->rootdisp = 0;
     pkt->refid = 0;

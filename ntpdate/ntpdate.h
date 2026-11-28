@@ -37,7 +37,8 @@ struct server
     s_fp filter_soffset[NTP_SHIFT]; /* offset in s_fp format, for disp */
     u_fp filter_error[NTP_SHIFT];   /* error part of shift register */
     l_fp org;                       /* peer's originate time stamp */
-    l_fp xmt;                       /* transmit time stamp */
+    l_fp xmt;                       /* on-wire Transmit Timestamp (nonce) */
+    l_fp xmt_local;                 /* local T1 for offset (data-min) */
     u_fp delay;                     /* filter estimated delay */
     u_fp dispersion;                /* filter estimated dispersion */
     l_fp offset;                    /* filter estimated clock offset */

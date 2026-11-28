@@ -66,6 +66,7 @@ struct sent_pkt_tag
     struct dns_ctx* dctx;
     sockaddr_u addr;
     time_t stime;
+    struct timeval tv_xmt; /* local T1 (wire xmt may be nonce) */
     int done;
     struct pkt x_pkt;
 };
@@ -153,6 +154,7 @@ int sntp_main(
     }
 
     init_lib();
+    ntp_crypto_srandom();
     init_auth();
 
     optct = ntpOptionProcess(&sntpOptions, argc, argv);
@@ -757,6 +759,7 @@ void xmt(
         /* Save the packet we sent... */
         memcpy(&spkt->x_pkt, &x_pkt, min(sizeof(spkt->x_pkt), pkt_len));
         spkt->stime = tv_xmt.tv_sec - JAN_1970;
+        spkt->tv_xmt = tv_xmt;
 
         TRACE(2, ("xmt: %lx.%6.6u %s %s\n", (u_long)tv_xmt.tv_sec,
                   (u_int)tv_xmt.tv_usec, dctx->name, stoa(dst)));
@@ -1006,7 +1009,8 @@ void sock_cb(
 
 
     /* If the packet is good, set the time and we're all done */
-    rc = handle_pkt(rpktl, &r_pkt, &spkt->addr, spkt->dctx->name);
+    rc = handle_pkt(rpktl, &r_pkt, &spkt->addr, spkt->dctx->name,
+                    &spkt->tv_xmt);
     if (0 != rc)
     {
         TRACE(1, ("sock_cb: handle_pkt() returned %d\n", rc));
@@ -1241,7 +1245,11 @@ int generate_pkt(
     ZERO(*x_pkt);
     /* Client data minimization (draft-ietf-ntp-data-minimization). */
     ntp_minimize_client_header(x_pkt, (u_char)ntpver, 8);
-    TVTOTS(tv_xmt, &xmt_fp);
+    /* Prefer CSPRNG nonce on the wire; fall back to local clock. */
+    if (0 != ntp_client_xmt_nonce(&xmt_fp))
+    {
+        TVTOTS(tv_xmt, &xmt_fp);
+    }
     HTONL_FP(&xmt_fp, &x_pkt->xmt);
     if (debug > 0)
     {
@@ -1271,7 +1279,8 @@ int handle_pkt(
     int rpktl,
     struct pkt* rpkt,
     sockaddr_u* host,
-    const char* hostname)
+    const char* hostname,
+    const struct timeval* tv_xmt)
 {
     char disptxt[32U];
     const char* addrtxt;
@@ -1365,7 +1374,7 @@ int handle_pkt(
             }
         }
 
-        offset_calculation(rpkt, rpktl, &tv_dst, &offset,
+        offset_calculation(rpkt, rpktl, &tv_dst, tv_xmt, &offset,
                            &precision, &synch_distance);
         time_derived = TRUE;
 
@@ -1451,11 +1460,12 @@ void offset_calculation(
     struct pkt* rpkt,
     int rpktl,
     struct timeval* tv_dst,
+    const struct timeval* tv_xmt, /* local T1; NULL => use echoed org */
     double* offset,
     double* precision,
     double* synch_distance)
 {
-    l_fp p_rec, p_xmt, p_ref, p_org, tmp, dst;
+    l_fp p_rec, p_xmt, p_ref, p_org, t1, tmp, dst;
     u_fp p_rdly, p_rdsp;
     double t21, t34, delta;
 
@@ -1471,9 +1481,17 @@ void offset_calculation(
 
     TRACE(3, ("offset_calculation: LOGTOD(rpkt->precision): %f\n", *precision));
 
-    /* Compute offset etc. */
+    /* Compute offset etc. Use local T1 when xmt was a CSPRNG nonce. */
+    if (tv_xmt != NULL)
+    {
+        TVTOTS(tv_xmt, &t1);
+    }
+    else
+    {
+        t1 = p_org;
+    }
     tmp = p_rec;
-    L_SUB(&tmp, &p_org);
+    L_SUB(&tmp, &t1);
     LFPTOD(&tmp, t21);
     TVTOTS(tv_dst, &dst);
     dst.l_ui += JAN_1970;

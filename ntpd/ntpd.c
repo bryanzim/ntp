@@ -1121,6 +1121,7 @@ int ntpdmain(
 #endif /* HAVE_WORKING_FORK */
 
     init_lib();
+    ntp_crypto_srandom();
 #ifdef SYS_WINNT
     /*
      * Make sure the service is initialized before we do anything else

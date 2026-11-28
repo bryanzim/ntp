@@ -2197,15 +2197,23 @@ void receive(
             return;
         }
 
-        /* Be conservative */
-        if ((peer->flip == 0) && !L_ISEQU(&p_org, &peer->aorg))
+        /* Be conservative — nonce clients match against peer->nonce */
+        if ((peer->flip == 0) &&
+            (((peer->flags & FLAG_LOOPNONCE)
+                  ? !L_ISEQU(&p_org, &peer->nonce)
+                  : !L_ISEQU(&p_org, &peer->aorg))))
         {
             peer->bogusorg++;
             msyslog(LOG_INFO,
                     "receive: flip 0 KoD origin timestamp 0x%x.%08x from %s does not match 0x%x.%08x - ignoring.",
                     p_org.l_ui, p_org.l_uf,
                     ntoa(&peer->srcadr),
-                    peer->aorg.l_ui, peer->aorg.l_uf);
+                    (peer->flags & FLAG_LOOPNONCE)
+                        ? peer->nonce.l_ui
+                        : peer->aorg.l_ui,
+                    (peer->flags & FLAG_LOOPNONCE)
+                        ? peer->nonce.l_uf
+                        : peer->aorg.l_uf);
             return;
         }
         else if ((peer->flip == 1) && !L_ISEQU(&p_org, &peer->borg))
@@ -2242,9 +2250,6 @@ void receive(
          * We have earlier asserted that hisstratum cannot be 0.
          * If hisstratum is STRATUM_UNSPEC, it means he's not sync'd.
          */
-
-        /* XXX: FLAG_LOOPNONCE */
-        DEBUG_INSIST(0 == (FLAG_LOOPNONCE & peer->flags));
 
         if (RATEKISS == kissCode)
         {
@@ -2306,7 +2311,9 @@ void receive(
         {
             /* response came in just after we stepped clock, normal */
         }
-        else if (!L_ISEQU(&p_org, &peer->aorg))
+        else if ((peer->flags & FLAG_LOOPNONCE)
+                     ? !L_ISEQU(&p_org, &peer->nonce)
+                     : !L_ISEQU(&p_org, &peer->aorg))
         {
             /* are there cases here where we should bail? */
             /* Should we set TEST2 if we decide to try xleave? */
@@ -2315,7 +2322,12 @@ void receive(
             msyslog(LOG_INFO,
                     "duplicate or replay: org 0x%x.%08x does not match 0x%x.%08x from %s@%s",
                     ntohl(pkt->org.l_ui), ntohl(pkt->org.l_uf),
-                    peer->aorg.l_ui, peer->aorg.l_uf,
+                    (peer->flags & FLAG_LOOPNONCE)
+                        ? peer->nonce.l_ui
+                        : peer->aorg.l_ui,
+                    (peer->flags & FLAG_LOOPNONCE)
+                        ? peer->nonce.l_uf
+                        : peer->aorg.l_uf,
                     hm_str, ntoa(&peer->srcadr));
             if (!L_ISZERO(&peer->dst) && L_ISEQU(&p_org, &peer->dst))
             {
@@ -3078,7 +3090,8 @@ void process_packet(
         /*
          * Basic mode, otherwise known as the old fashioned way.
          *
-         * t1 = p_org, t2 = p_rec, t3 = p_xmt, t4 = peer->dst
+         * t1 = p_org (or peer->aorg when xmt was a CSPRNG nonce),
+         * t2 = p_rec, t3 = p_xmt, t4 = peer->dst
          */
     }
     else
@@ -3087,7 +3100,15 @@ void process_packet(
         L_SUB(&ci, &peer->dst);
         LFPTOD(&ci, t34);
         ci = p_rec; /* t2 - t1 */
-        L_SUB(&ci, &p_org);
+        if (peer->flags & FLAG_LOOPNONCE)
+        {
+            /* Wire xmt was a nonce; local T1 is in aorg. */
+            L_SUB(&ci, &peer->aorg);
+        }
+        else
+        {
+            L_SUB(&ci, &p_org);
+        }
         LFPTOD(&ci, t21);
         p_del = fabs(t21 - t34);
         p_offset = (t21 + t34) / 2.;
@@ -4646,6 +4667,37 @@ root_distance(
 
 
 /*
+ * Basic client Transmit Timestamp: keep local T1 in peer->aorg for
+ * offset math; put a CSPRNG nonce on the wire (and in peer->nonce)
+ * for origin matching per draft-ietf-ntp-data-minimization.
+ */
+static void
+peer_xmit_basic_client_timestamps(
+    struct peer* peer,
+    struct pkt* xpkt,
+    l_fp* xmt_tx)
+{
+    l_fp nonce;
+
+    get_systime(xmt_tx);
+    peer->aorg = *xmt_tx;
+    if ((MODE_CLIENT == peer->hmode) &&
+        (0 == ntp_client_xmt_nonce(&nonce)))
+    {
+        peer->nonce = nonce;
+        peer->flags |= FLAG_LOOPNONCE;
+        HTONL_FP(&nonce, &xpkt->xmt);
+    }
+    else
+    {
+        peer->flags &= ~FLAG_LOOPNONCE;
+        L_CLR(&peer->nonce);
+        HTONL_FP(xmt_tx, &xpkt->xmt);
+    }
+}
+
+
+/*
  * peer_xmit - send packet for persistent association.
  */
 static void
@@ -4711,14 +4763,13 @@ peer_xmit(
         /*
          * Transmit a-priori timestamps
          */
-        get_systime(&xmt_tx);
         if (peer->flip == 0)
         { /* basic mode */
-            peer->aorg = xmt_tx;
-            HTONL_FP(&xmt_tx, &xpkt.xmt);
+            peer_xmit_basic_client_timestamps(peer, &xpkt, &xmt_tx);
         }
         else
         { /* interleaved modes */
+            get_systime(&xmt_tx);
             if (peer->hmode == MODE_BROADCAST)
             { /* bcst */
                 HTONL_FP(&xmt_tx, &xpkt.xmt);
@@ -5076,14 +5127,13 @@ peer_xmit(
     /*
      * Transmit a-priori timestamps
      */
-    get_systime(&xmt_tx);
     if (peer->flip == 0)
     { /* basic mode */
-        peer->aorg = xmt_tx;
-        HTONL_FP(&xmt_tx, &xpkt.xmt);
+        peer_xmit_basic_client_timestamps(peer, &xpkt, &xmt_tx);
     }
     else
     { /* interleaved modes */
+        get_systime(&xmt_tx);
         if (peer->hmode == MODE_BROADCAST)
         { /* bcst */
             HTONL_FP(&xmt_tx, &xpkt.xmt);
@@ -5566,26 +5616,22 @@ pool_xmit(
 
     get_systime(&xmt_tx);
     pool->aorg = xmt_tx;
-
-    if (FLAG_LOOPNONCE & pool->flags)
+    /* Always use a CSPRNG nonce on the wire for pool solicits. */
     {
         l_fp nonce;
 
-        do
+        if (0 == ntp_client_xmt_nonce(&nonce))
         {
-            nonce.l_ui = ntp_random();
-        } while (0 == nonce.l_ui);
-        do
+            pool->nonce = nonce;
+            pool->flags |= FLAG_LOOPNONCE;
+            HTONL_FP(&nonce, &xpkt.xmt);
+        }
+        else
         {
-            nonce.l_uf = ntp_random();
-        } while (0 == nonce.l_uf);
-        pool->nonce = nonce;
-        HTONL_FP(&nonce, &xpkt.xmt);
-    }
-    else
-    {
-        L_CLR(&pool->nonce);
-        HTONL_FP(&xmt_tx, &xpkt.xmt);
+            L_CLR(&pool->nonce);
+            pool->flags &= ~FLAG_LOOPNONCE;
+            HTONL_FP(&xmt_tx, &xpkt.xmt);
+        }
     }
     pool->sent++;
     pool->throttle += (1 << pool->minpoll) - 2;

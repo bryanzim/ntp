@@ -17,6 +17,8 @@ posture against:
 
 Client header data-minimization helpers are covered for the shared
 ntp_minimize_client_header() path used by ntpd, ntpdate, and sntp.
+CSPRNG Transmit Timestamp nonces (ntp_client_xmt_nonce) are covered
+for draft-ietf-ntp-data-minimization.
 
 These tests do not implement Network Time Security. Adding RFC 8915
 NTS is a separate project (NTS-KE over TLS plus NTP extension fields).

@@ -20,9 +20,10 @@ extern int sntp_main(int argc, char** argv, const char*);
 int generate_pkt(struct pkt* x_pkt, const struct timeval* tv_xmt,
                  int key_id, struct key* pkt_key);
 int handle_pkt(int rpktl, struct pkt* rpkt, sockaddr_u* host,
-               const char* hostname);
+               const char* hostname, const struct timeval* tv_xmt);
 void offset_calculation(struct pkt* rpkt, int rpktl,
-                        struct timeval* tv_dst, double* offset,
+                        struct timeval* tv_dst,
+                        const struct timeval* tv_xmt, double* offset,
                         double* precision, double* root_dispersion);
 int on_wire(struct addrinfo* host, struct addrinfo* bcastaddr);
 int set_time(double offset);
