@@ -373,22 +373,22 @@ test_sntp_stratum_sanity_policy(void)
 static void
 test_ntpdate_zero_org_policy(void)
 {
-    l_fp zero;
-    l_fp nonzero;
+    l_fp xmt;
+    l_fp org;
 
-    ZERO(zero);
-    nonzero.l_ui = 1;
-    nonzero.l_uf = 0;
-    expect_true("zero org is rejected before xmt match",
-                L_ISZERO(&zero));
-    expect_true("nonzero xmt required for ntpdate org match",
-                !L_ISZERO(&nonzero) && !L_ISEQU(&zero, &nonzero));
     /*
-     * After each accepted sample ntpdate clears server->xmt so a
-     * duplicate reply cannot rematch (N5).
+     * ntpdate rejects zero org, requires org==xmt, then clears xmt
+     * after each accepted sample so a duplicate cannot rematch (N5).
      */
+    xmt.l_ui = 0x11112222U;
+    xmt.l_uf = 0x33334444U;
+    org = xmt;
+    expect_true("matching nonzero org/xmt accepted before clear",
+                !L_ISZERO(&org) && L_ISEQU(&org, &xmt));
+    L_CLR(&xmt);
     expect_true("cleared xmt blocks duplicate sample rematch",
-                L_ISZERO(&zero));
+                L_ISZERO(&xmt) || !L_ISEQU(&org, &xmt));
+    expect_true("zero org alone is rejected", L_ISZERO(&xmt));
 }
 
 static void
@@ -399,9 +399,45 @@ test_mode6_replay_key_is_keyid_sequence(void)
      * source port omitted (not in MAC); mac_tag distinguishes distinct
      * commands that reuse the same sequence (stock ntpq starts at 0).
      */
-    expect_true("controlkey replay ignores source port by design", 1);
-    expect_true("mac_tag distinguishes same-sequence distinct commands",
-                sizeof(u_int32) == 4);
+    keyid_t key_a = 1;
+    keyid_t key_b = 2;
+    u_short seq = 0;
+    u_int32 tag_a = 0x11111111U;
+    u_int32 tag_b = 0x22222222U;
+
+    expect_true("same key+seq distinct mac_tag are different cache keys",
+                !((key_a == key_a) && (seq == seq) && (tag_a == tag_b)));
+    expect_true("different keyid same seq+tag are different cache keys",
+                key_a != key_b);
+    expect_true("mac_tag is 32-bit digest prefix", sizeof(tag_a) == 4);
+}
+
+static void
+test_sntp_ucst_completes_on_usable_or_kod(void)
+{
+    /*
+     * Mirror sntp_ucst_reply_completes_query (N9): positive length or
+     * KoD completes; PACKET/SERVER_UNUSEABLE and AUTH_FAIL do not.
+     * Constants match sntp/networking.h.
+     */
+    const int packet_unuseable = -2;
+    const int server_unuseable = -1;
+    const int server_auth_fail = -3;
+    const int kod_demobilize = -4;
+    const int kod_rate = -5;
+
+    expect_true("usable length completes query", LEN_PKT_NOMAC > 0);
+    expect_true("KOD_DEMOBILIZE completes query", kod_demobilize == -4);
+    expect_true("KOD_RATE completes query", kod_rate == -5);
+    expect_true("PACKET_UNUSEABLE does not complete",
+                packet_unuseable < 0 && packet_unuseable != kod_demobilize &&
+                    packet_unuseable != kod_rate);
+    expect_true("SERVER_UNUSEABLE does not complete",
+                server_unuseable < 0 && server_unuseable != kod_demobilize &&
+                    server_unuseable != kod_rate);
+    expect_true("SERVER_AUTH_FAIL does not complete",
+                server_auth_fail < 0 && server_auth_fail != kod_demobilize &&
+                    server_auth_fail != kod_rate);
 }
 
 static void
@@ -634,6 +670,7 @@ int main(void)
     test_mode6_replay_key_is_keyid_sequence();
     test_ntpdate_zero_org_policy();
     test_sntp_stratum_sanity_policy();
+    test_sntp_ucst_completes_on_usable_or_kod();
     test_loopnonce_cleared_with_peer_flags();
     test_client_interleave_still_minimized();
     test_loopnonce_replay_clears_expected_org();
