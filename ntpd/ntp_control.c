@@ -1403,12 +1403,28 @@ void process_control(
 
         if (!authistrustedip(res_keyid, &rbufp->recv_srcadr))
         {
+            static u_long mode6_authip_last_log;
+
             /*
              * N41: match the decrypt-fail path — reply with a
              * crypto-NAK (keyid 0) instead of signing with the
              * real key for an untrusted source IP.
              */
             res_keyid = ntp_authip_fail_reply_keyid();
+            /* N59: source log + sys_badauth parity with receive(). */
+            if (ntp_authip_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            if (ntp_authip_fail_log_with_source() &&
+                ntp_authip_log_allow(current_time, mode6_authip_last_log,
+                                    ntp_authip_log_interval()))
+            {
+                mode6_authip_last_log = current_time;
+                msyslog(LOG_INFO,
+                        "control: mode-6 authIP from %s",
+                        ntoa(&rbufp->recv_srcadr));
+            }
             DPRINTF(3, ("invalid keyid %08x\n",
                         ntohl(*pkid)));
         }
