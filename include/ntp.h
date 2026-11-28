@@ -102,6 +102,8 @@ typedef char s_char;
 #define NTP_MINDPOLL 6  /* log2 default min poll (64 s) */
 #define NTP_MAXDPOLL 10 /* log2 default max poll (~17 m) */
 #define NTP_MAXPOLL 17  /* log2 max poll interval (~36 h) */
+/* RFC 8633 §5.4: max poll a client should accept from a RATE KoD */
+#define NTP_MAXKODPOLL 13
 #define NTP_RETRY 3     /* max packet retries */
 #define NTP_MINPKT 2    /* guard time (s) */
 
@@ -908,6 +910,13 @@ struct r4addr_tag
                       RES_LPTRAP | RES_KOD |        \
                       RES_MSSNTP | RES_FLAKE |      \
                       RES_NOMRULIST | RES_SRVRSPFUZ)
+
+/* RFC 8633 Appendix A.1 default restrict example */
+#define RES_BCP_DEFAULT \
+    (RES_NOMODIFY | RES_NOTRAP | RES_NOPEER | RES_NOQUERY)
+
+/* RFC 8633 §3.2 recommended minimum diverse sources */
+#define NTP_BCP_MIN_SOURCES 4
 
 /*
  * Match flags (mflags)

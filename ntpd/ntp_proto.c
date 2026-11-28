@@ -12,6 +12,7 @@
 #include "ntp_control.h"
 #include "ntp_leapsec.h"
 #include "ntp_psl.h"
+#include "ntp_rfc.h"
 #include "ntp_stdlib.h"
 #include "ntp_string.h"
 #include "ntp_unixtime.h"
@@ -2538,6 +2539,8 @@ void receive(
      */
     if (kissCode == RATEKISS)
     {
+        u_char kod_poll;
+
         if ((pkt->ppoll < NTP_MINPOLL) || (pkt->ppoll > NTP_MAXPOLL))
         {
             DPRINTF(2, ("Ignoring ppoll %d RATE KoD from %s\n",
@@ -2545,12 +2548,24 @@ void receive(
             sys_badlength++;
             return; /* invalid packet poll */
         }
+        /*
+         * RFC 8633 §5.4: do not simply accept an unbounded RATE
+         * poll; clamp to NTP_MAXKODPOLL (13).
+         */
+        kod_poll = ntp_clamp_kod_poll(pkt->ppoll);
+        if (kod_poll != pkt->ppoll)
+        {
+            msyslog(LOG_INFO,
+                    "RATE KoD from %s poll %u clamped to %u (RFC 8633)",
+                    ntoa(&peer->srcadr), (unsigned)pkt->ppoll,
+                    (unsigned)kod_poll);
+        }
         peer->selbroken++; /* Increment the KoD count */
         report_event(PEVNT_RATE, peer, NULL);
-        peer->minpoll = peer->ppoll;
+        peer->minpoll = kod_poll;
         peer->burst = peer->retry = 0;
         peer->throttle = (NTP_SHIFT + 1) * (1 << peer->minpoll);
-        poll_update(peer, pkt->ppoll, 0);
+        poll_update(peer, kod_poll, 0);
         return; /* kiss-o'-death */
     }
     else if (kissCode != NOKISS)
