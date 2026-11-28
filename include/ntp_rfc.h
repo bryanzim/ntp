@@ -65,14 +65,23 @@ ntp_rate_kod_peer_poll(
 
 /*
  * RFC 8633 §5.4: a RATE KoD must increase (never decrease) the client's
- * polling interval. Floor against the association's configured minpoll.
+ * polling interval. Floor against the association's configured minpoll,
+ * and never exceed maxpoll (N33).
  */
 static inline u_char
 ntp_rate_kod_minpoll(
     u_char kod_poll,
-    u_char minpoll)
+    u_char minpoll,
+    u_char maxpoll)
 {
-    return (kod_poll > minpoll) ? kod_poll : minpoll;
+    u_char p;
+
+    p = (kod_poll > minpoll) ? kod_poll : minpoll;
+    if (p > maxpoll)
+    {
+        p = maxpoll;
+    }
+    return p;
 }
 
 /*

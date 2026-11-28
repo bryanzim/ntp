@@ -2663,7 +2663,8 @@ void receive(
         peer->selbroken++; /* Increment the KoD count */
         report_event(PEVNT_RATE, peer, NULL);
         /* Never lower minpoll (RFC 8633 §5.4 — increase poll only). */
-        peer->minpoll = ntp_rate_kod_minpoll(kod_poll, peer->minpoll);
+        peer->minpoll = ntp_rate_kod_minpoll(kod_poll, peer->minpoll,
+                                             peer->maxpoll);
         peer->ppoll = peer->minpoll;
         peer->burst = peer->retry = 0;
         peer->throttle = (NTP_SHIFT + 1) * (1 << peer->minpoll);
