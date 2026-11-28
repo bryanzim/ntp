@@ -720,8 +720,12 @@ transmit(
          * Got all the data we need.  Mark this guy
          * completed and return.
          */
-        server->event_time = 0;
-        complete_servers++;
+        if (server->event_time != 0)
+        {
+            server->event_time = 0;
+            L_CLR(&server->xmt);
+            complete_servers++;
+        }
         return;
     }
 
@@ -1027,10 +1031,15 @@ receive(
     {
         /*
          * Got all the data we need.  Mark this guy
-         * completed and return.
+         * completed and return. Clear xmt so a duplicate
+         * reply cannot rematch and inflate complete_servers.
          */
-        server->event_time = 0;
-        complete_servers++;
+        if (server->event_time != 0)
+        {
+            server->event_time = 0;
+            L_CLR(&server->xmt);
+            complete_servers++;
+        }
         return;
     }
 
