@@ -1333,14 +1333,31 @@ void receive(
          * This should catch:
          * - no keyID where one is expected,
          * - different keyID than what we expect.
+         *
+         * Exception (N20): unsigned org-matched KoD (RATE/DENY/RSTR)
+         * so keyed clients can honor rate-limit replies sent without
+         * a MAC (N14).
          */
         if (peer->keyid != skeyid)
         {
-            DPRINTF(2, ("receive: drop: Wanted keyID %d, got %d from %s\n",
-                        peer->keyid, skeyid,
-                        stoa(&rbufp->recv_srcadr)));
-            sys_restricted++;
-            return; /* drop: access denied */
+            int allow_unsigned_kod = 0;
+
+            if ((0 == skeyid) && (0 == has_mac) &&
+                (kiss_code_check(hisleap, hisstratum, hismode,
+                                 pkt->refid) != NOKISS) &&
+                ntp_org_match_nonzero(&p_org,
+                                      peer_kod_expected_org(peer)))
+            {
+                allow_unsigned_kod = 1;
+            }
+            if (!allow_unsigned_kod)
+            {
+                DPRINTF(2, ("receive: drop: Wanted keyID %d, got %d from %s\n",
+                            peer->keyid, skeyid,
+                            stoa(&rbufp->recv_srcadr)));
+                sys_restricted++;
+                return; /* drop: access denied */
+            }
         }
 
         /*
@@ -5516,9 +5533,13 @@ fast_xmit(
      * If the received packet contains a MAC, the transmitted packet
      * is authenticated and contains a MAC. If not, the transmitted
      * packet is not authenticated.
+     *
+     * Rate-limit KoD with keyid 0 must stay LEN_PKT_NOMAC (no
+     * crypto-NAK trailer) so keyed clients can accept it (N20).
      */
     sendlen = LEN_PKT_NOMAC;
-    if (rbufp->recv_length == sendlen)
+    if ((rbufp->recv_length == sendlen) ||
+        ((flags & RES_KOD) && (xkeyid == 0)))
     {
         sendpkt(&rbufp->recv_srcadr, rbufp->dstadr, 0, &xpkt,
                 sendlen);

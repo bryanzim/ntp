@@ -223,8 +223,11 @@ int process_pkt(
     case -1: /* unknown */
         break;
 
-    case 0: /* not authentic */
-        return SERVER_AUTH_FAIL;
+    case 0: /* not authentic / missing MAC */
+        /*
+         * Defer reject so an unsigned org-matched KoD can complete
+         * when -a is set (N20). Non-KoD paths still fail below.
+         */
         break;
 
     case 1: /* authentic */
@@ -365,7 +368,16 @@ int process_pkt(
 
     if (MODE_BROADCAST == mode)
     {
+        if ((is_authentic == 0) && HAVE_OPT(AUTHENTICATION))
+        {
+            return SERVER_AUTH_FAIL;
+        }
         return pkt_len;
+    }
+
+    if ((is_authentic == 0) && HAVE_OPT(AUTHENTICATION))
+    {
+        return SERVER_AUTH_FAIL;
     }
 
     return pkt_len;

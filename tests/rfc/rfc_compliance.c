@@ -260,6 +260,11 @@ test_rate_limit_kod_unsigned(void)
 {
     expect_true("rate-limit KoD keyid is 0 (N14)",
                 ntp_rate_limit_kod_keyid() == 0);
+    expect_true("unsigned KoD wire length is header only (N20)",
+                ntp_unsigned_kod_sendlen() == LEN_PKT_NOMAC);
+    expect_true("unsigned KoD has no MAC trailer",
+                ntp_unsigned_kod_sendlen() <
+                    (int)(LEN_PKT_NOMAC + MIN_MAC_LEN));
 }
 
 static void

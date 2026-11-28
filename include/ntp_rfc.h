@@ -311,6 +311,16 @@ ntp_rate_limit_kod_keyid(void)
 }
 
 /*
+ * Wire length for an unsigned rate-limit KoD: never append a
+ * crypto-NAK trailer when keyid is 0 (N20).
+ */
+static inline int
+ntp_unsigned_kod_sendlen(void)
+{
+    return LEN_PKT_NOMAC;
+}
+
+/*
  * RFC 5905 §8 TEST7-ish: root distance (rootdelay/2 + rootdisp)
  * must be below MAXDISPERSE (N19).
  */
