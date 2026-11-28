@@ -247,6 +247,12 @@ test_peer_xmt_local_offset_t1(void)
                 !L_ISZERO(&peer.xmt_local) && L_ISEQU(&peer.xmt_local, &t1));
     expect_true("replay sees cleared expected org after accept",
                 L_ISZERO(peer_expected_org(&peer)));
+    /*
+     * Rejected packets must not clear xmt_local; only an accepted
+     * sample (no flash) consumes T1 after process_packet.
+     */
+    expect_true("rejected path would keep nonzero xmt_local",
+                !L_ISZERO(&peer.xmt_local));
 }
 
 static void

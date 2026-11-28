@@ -2781,12 +2781,17 @@ void receive(
      * more flashers. Leave if the packet is not good.
      */
     process_packet(peer, pkt, rbufp->recv_length);
-    L_CLR(&peer->xmt_local); /* T1 consumed; avoid reuse on replay */
     /* Bug 2734: TEST3 prevents initial interleave sync */
     if ((~TEST3 & peer->flash) & PKT_TEST_MASK)
     {
+        /*
+         * Rejected sample: keep xmt_local so a spoofed TEST2 packet
+         * cannot force the next genuine reply to fall back to the
+         * wire nonce as T1.
+         */
         return;
     }
+    L_CLR(&peer->xmt_local); /* T1 consumed by accepted sample */
 
     /* [bug 3592] Update poll. Ideally this should not happen in a
      * receive branch, but too much is going on here... at least we
