@@ -67,4 +67,16 @@ ntp_minimize_client_header(
     L_CLR(&pkt->rec);
 }
 
+/*
+ * RFC 5905 §7.4: DENY/RSTR require demobilization. Ephemeral and
+ * preemptible associations are unpeered. Operator-configured peers
+ * (FLAG_CONFIG) are cleared but kept so config ownership remains.
+ */
+static inline int
+ntp_kod_deny_should_unpeer(
+    u_short peer_flags)
+{
+    return ((peer_flags & FLAG_CONFIG) == 0);
+}
+
 #endif /* NTP_RFC_H */

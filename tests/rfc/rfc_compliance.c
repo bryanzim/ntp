@@ -127,6 +127,19 @@ test_rfc8633_autokey_disabled_policy(void)
 #endif
 }
 
+static void
+test_rfc5905_deny_rstr_demobilize_policy(void)
+{
+    expect_true("ephemeral DENY demobilizes",
+                ntp_kod_deny_should_unpeer(0));
+    expect_true("preempt DENY demobilizes",
+                ntp_kod_deny_should_unpeer(FLAG_PREEMPT));
+    expect_true("configured DENY keeps association",
+                !ntp_kod_deny_should_unpeer(FLAG_CONFIG));
+    expect_true("configured+preempt DENY keeps association",
+                !ntp_kod_deny_should_unpeer(FLAG_CONFIG | FLAG_PREEMPT));
+}
+
 int main(void)
 {
     printf("RFC compliance checks\n");
@@ -137,6 +150,7 @@ int main(void)
     test_rfc8573_cmac_preferred_when_enabled();
     test_client_data_minimization();
     test_rfc8633_autokey_disabled_policy();
+    test_rfc5905_deny_rstr_demobilize_policy();
 
     if (failures)
     {
