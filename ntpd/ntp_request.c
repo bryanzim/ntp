@@ -931,9 +931,27 @@ void process_private(
             if (priv_auth_replay_seen(info_auth_keyid, ftmp.l_ui,
                                       ftmp.l_uf, mac_tag))
             {
+                static u_long mode7_replay_last_log;
+
                 DPRINTF(2, ("mode 7 AUTH replay key %u from %s\n",
                             (unsigned)info_auth_keyid,
                             stoa(srcadr)));
+                /* N73: surface replay rejects like other AUTH fails. */
+                if (ntp_ctl_replay_counts_badauth())
+                {
+                    sys_badauth++;
+                }
+                if (ntp_authip_fail_log_with_source() &&
+                    ntp_authip_log_allow(current_time,
+                                        mode7_replay_last_log,
+                                        ntp_authip_log_interval()))
+                {
+                    mode7_replay_last_log = current_time;
+                    msyslog(LOG_INFO,
+                            "mode7: AUTH replay key %u from %s",
+                            (unsigned)info_auth_keyid,
+                            ntoa(srcadr));
+                }
                 req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
                 return;
             }

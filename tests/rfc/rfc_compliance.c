@@ -166,6 +166,8 @@ test_mobilize_keyid_ip_check(void)
                 !ntp_mode7_enforce_nomodify_without_auth(1, 1, 0) &&
                 !ntp_mode7_enforce_nomodify_without_auth(1, 0, 1) &&
                 !ntp_mode7_enforce_nomodify_without_auth(0, 0, 0));
+    expect_true("mode-6/7 AUTH replay counts badauth (N73/N74)",
+                ntp_ctl_replay_counts_badauth());
     expect_true("NEWPASS authIP logs with source address (N51)",
                 ntp_authip_fail_log_with_source());
     expect_true("fxmit/mobilize authIP also log with source (N55)",
