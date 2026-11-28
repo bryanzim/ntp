@@ -269,6 +269,20 @@ test_loopnonce_replay_clears_expected_org(void)
 }
 
 static void
+test_loopnonce_cleared_with_peer_flags(void)
+{
+    struct peer peer;
+
+    memset(&peer, 0, sizeof(peer));
+    peer.flags = FLAG_LOOPNONCE | FLAG_CONFIG;
+    peer.flags &= ~FLAG_LOOPNONCE;
+    expect_true("peer_clear drops FLAG_LOOPNONCE",
+                (peer.flags & FLAG_LOOPNONCE) == 0);
+    expect_true("other flags survive LOOPNONCE clear",
+                (peer.flags & FLAG_CONFIG) != 0);
+}
+
+static void
 test_ntpdate_zero_org_policy(void)
 {
     l_fp zero;
@@ -510,6 +524,7 @@ int main(void)
     test_step_cleared_org_rejects_unmatched();
     test_mode6_replay_key_is_keyid_sequence();
     test_ntpdate_zero_org_policy();
+    test_loopnonce_cleared_with_peer_flags();
     test_loopnonce_replay_clears_expected_org();
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();

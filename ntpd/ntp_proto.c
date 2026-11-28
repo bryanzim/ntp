@@ -3651,6 +3651,8 @@ void peer_clear(
     peer->disp = MAXDISPERSE;
     peer->flash = peer_unfit(peer);
     peer->jitter = LOGTOD(sys_precision);
+    /* FLAG_LOOPNONCE sits outside clear-to-zero; drop with nonce. */
+    peer->flags &= ~FLAG_LOOPNONCE;
 
     /* Don't throw away our broadcast replay protection */
     if (peer->hmode == MODE_BCLIENT)
@@ -3664,6 +3666,7 @@ void peer_clear(
     if (peer->flags & FLAG_XLEAVE)
     {
         peer->flip = 1;
+        peer->flags &= ~FLAG_LOOPNONCE;
     }
     for (u = 0; u < NTP_SHIFT; ++u)
     {
