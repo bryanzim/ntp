@@ -1,6 +1,7 @@
 #include <config.h>
 
 #include "networking.h"
+#include "ntp_rfc.h"
 
 #include "ntp_debug.h"
 
@@ -341,6 +342,25 @@ int process_pkt(
                 "%s: %s has zero rec or xmt timestamp",
                 func_name, stoa(sender));
         return PACKET_UNUSEABLE;
+    }
+
+    /*
+     * RFC 5905 §8 TEST7-ish: reject excessive root distance (N19).
+     */
+    {
+        double p_del;
+        double p_disp;
+
+        p_del = FPTOD(NTOHS_FP(rpkt->rootdelay));
+        p_disp = FPTOD(NTOHS_FP(rpkt->rootdisp));
+        if (!ntp_rootdist_acceptable(p_del, p_disp))
+        {
+            msyslog(LOG_ERR,
+                    "%s: %s root distance %.3f exceeds %.0f",
+                    func_name, stoa(sender),
+                    p_del / 2.0 + p_disp, MAXDISPERSE);
+            return SERVER_UNUSEABLE;
+        }
     }
 
     if (MODE_BROADCAST == mode)

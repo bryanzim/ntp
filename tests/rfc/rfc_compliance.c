@@ -450,6 +450,20 @@ test_mode6_replay_key_is_keyid_sequence(void)
 }
 
 static void
+test_ntp_rootdist_acceptable(void)
+{
+    expect_true("MAXDISPERSE is 16", MAXDISPERSE == 16.);
+    expect_true("small root distance acceptable",
+                ntp_rootdist_acceptable(0.1, 0.1));
+    expect_true("just under MAXDISPERSE acceptable",
+                ntp_rootdist_acceptable(0.0, 15.999));
+    expect_true("rootdelay/2 + disp at MAXDISPERSE rejected (N19)",
+                !ntp_rootdist_acceptable(20.0, 10.0));
+    expect_true("huge rootdisp rejected",
+                !ntp_rootdist_acceptable(0.0, 16.0));
+}
+
+static void
 test_sntp_invalidate_sent_xmt_policy(void)
 {
     l_fp sent;
@@ -733,6 +747,7 @@ int main(void)
     test_sntp_stratum_sanity_policy();
     test_sntp_ucst_completes_on_usable_or_kod();
     test_sntp_invalidate_sent_xmt_policy();
+    test_ntp_rootdist_acceptable();
     test_loopnonce_cleared_with_peer_flags();
     test_client_interleave_still_minimized();
     test_loopnonce_replay_clears_expected_org();

@@ -51,6 +51,7 @@ extern void test_RejectStratumZeroNonKoD(void);
 extern void test_RejectZeroServerTimestamps(void);
 extern void test_UcstReplyCompletesQuery(void);
 extern void test_InvalidateSentXmt(void);
+extern void test_RejectExcessiveRootDistance(void);
 extern void test_RejectWrongResponseServerMode(void);
 extern void test_AcceptNoSentPacketBroadcastMode(void);
 extern void test_CorrectUnauthenticatedPacket(void);
@@ -105,13 +106,14 @@ int main(int argc, char* argv[])
     RUN_TEST(test_RejectZeroServerTimestamps, 36);
     RUN_TEST(test_UcstReplyCompletesQuery, 37);
     RUN_TEST(test_InvalidateSentXmt, 38);
-    RUN_TEST(test_RejectWrongResponseServerMode, 39);
-    RUN_TEST(test_AcceptNoSentPacketBroadcastMode, 39);
-    RUN_TEST(test_CorrectUnauthenticatedPacket, 40);
-    RUN_TEST(test_CorrectAuthenticatedPacketMD5, 41);
-    RUN_TEST(test_CorrectAuthenticatedPacketSHA256, 42);
-    RUN_TEST(test_CorrectAuthenticatedPacketSHA1, 43);
-    RUN_TEST(test_CorrectAuthenticatedPacketCMAC, 44);
+    RUN_TEST(test_RejectExcessiveRootDistance, 39);
+    RUN_TEST(test_RejectWrongResponseServerMode, 40);
+    RUN_TEST(test_AcceptNoSentPacketBroadcastMode, 41);
+    RUN_TEST(test_CorrectUnauthenticatedPacket, 42);
+    RUN_TEST(test_CorrectAuthenticatedPacketMD5, 43);
+    RUN_TEST(test_CorrectAuthenticatedPacketSHA256, 44);
+    RUN_TEST(test_CorrectAuthenticatedPacketSHA1, 45);
+    RUN_TEST(test_CorrectAuthenticatedPacketCMAC, 46);
 
     return (UnityEnd());
 }

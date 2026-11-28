@@ -36,6 +36,7 @@ void test_RejectStratumZeroNonKoD(void);
 void test_RejectZeroServerTimestamps(void);
 void test_UcstReplyCompletesQuery(void);
 void test_InvalidateSentXmt(void);
+void test_RejectExcessiveRootDistance(void);
 void test_RejectWrongResponseServerMode(void);
 void test_AcceptNoSentPacketBroadcastMode(void);
 void test_CorrectUnauthenticatedPacket(void);
@@ -466,8 +467,6 @@ void test_UcstReplyCompletesQuery(void)
 
 void test_InvalidateSentXmt(void)
 {
-    l_fp tmp;
-
     /* N15: clearing sent xmt makes a rematch fail origin check. */
     TEST_ASSERT_FALSE(L_ISZERO(&testspkt.p.xmt));
     sntp_invalidate_sent_xmt(&testspkt.p);
@@ -475,7 +474,20 @@ void test_InvalidateSentXmt(void)
     TEST_ASSERT_EQUAL(PACKET_UNUSEABLE,
                       process_pkt(&testpkt.p, &testsock, LEN_PKT_NOMAC,
                                   MODE_SERVER, &testspkt.p, "UnitTest"));
-    (void)tmp;
+}
+
+
+void test_RejectExcessiveRootDistance(void)
+{
+    TEST_ASSERT_FALSE(ENABLED_OPT(AUTHENTICATION));
+
+    /* rootdelay/2 + rootdisp >= MAXDISPERSE (16) → unusable (N19). */
+    testpkt.p.rootdelay = HTONS_FP(DTOUFP(20.0));
+    testpkt.p.rootdisp = HTONS_FP(DTOUFP(10.0));
+
+    TEST_ASSERT_EQUAL(SERVER_UNUSEABLE,
+                      process_pkt(&testpkt.p, &testsock, LEN_PKT_NOMAC,
+                                  MODE_SERVER, &testspkt.p, "UnitTest"));
 }
 
 
