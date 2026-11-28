@@ -185,6 +185,18 @@ int process_pkt(
         ** pointer untouched
         */
         key_id = ntohl(*exten_end);
+        /*
+         * N25: when -a is set, require the reply keyid to match
+         * the keyid we put on the request (spkt->exten[0]).
+         */
+        if (HAVE_OPT(AUTHENTICATION) && (spkt != NULL) &&
+            !sntp_reply_keyid_matches(ntohl(spkt->exten[0]), key_id))
+        {
+            msyslog(LOG_ERR,
+                    "%s: reply key ID %u does not match request key ID %u",
+                    func_name, key_id, (u_int)ntohl(spkt->exten[0]));
+            return SERVER_AUTH_FAIL;
+        }
         get_key(key_id, &pkt_key);
         if (!pkt_key)
         {

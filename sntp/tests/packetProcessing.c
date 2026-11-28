@@ -37,6 +37,7 @@ void test_RejectUnsyncedServer(void);
 void test_RejectStratumZeroNonKoD(void);
 void test_RejectZeroServerTimestamps(void);
 void test_UcstReplyCompletesQuery(void);
+void test_ReplyKeyidMustMatchRequest(void);
 void test_InvalidateSentXmt(void);
 void test_RejectExcessiveRootDistance(void);
 void test_RejectWrongResponseServerMode(void);
@@ -502,6 +503,15 @@ void test_UcstReplyCompletesQuery(void)
     TEST_ASSERT_FALSE(sntp_ucst_reply_completes_query(PACKET_UNUSEABLE));
     TEST_ASSERT_FALSE(sntp_ucst_reply_completes_query(SERVER_UNUSEABLE));
     TEST_ASSERT_FALSE(sntp_ucst_reply_completes_query(SERVER_AUTH_FAIL));
+}
+
+
+void test_ReplyKeyidMustMatchRequest(void)
+{
+    /* N25: reply keyid must match the request keyid when set. */
+    TEST_ASSERT_TRUE(sntp_reply_keyid_matches(0, 99));
+    TEST_ASSERT_TRUE(sntp_reply_keyid_matches(42, 42));
+    TEST_ASSERT_FALSE(sntp_reply_keyid_matches(42, 99));
 }
 
 

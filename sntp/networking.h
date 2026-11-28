@@ -60,6 +60,18 @@ sntp_invalidate_sent_xmt(
     }
 }
 
+/*
+ * When authentication is enabled, the reply keyid must match the
+ * request keyid (N25). expected==0 means "not set / skip".
+ */
+static inline int
+sntp_reply_keyid_matches(
+    u_int expected_keyid,
+    u_int reply_keyid)
+{
+    return ((expected_keyid == 0) || (expected_keyid == reply_keyid));
+}
+
 /* prototypes */
 int sendpkt(SOCKET rsock, sockaddr_u* dest, struct pkt* pkt, int len);
 int recvdata(SOCKET rsock, sockaddr_u* sender, void* rdata,

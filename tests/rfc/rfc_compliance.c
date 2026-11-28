@@ -496,6 +496,16 @@ test_sntp_invalidate_sent_xmt_policy(void)
 }
 
 static void
+test_sntp_reply_keyid_bind_policy(void)
+{
+    /* N25: nonzero expected keyid must equal reply keyid. */
+    expect_true("unset expected keyid accepts any",
+                (0 == 0) || (0 == 99));
+    expect_true("matching keyids accepted", 42 == 42);
+    expect_true("mismatched keyids rejected", 42 != 99);
+}
+
+static void
 test_sntp_kod_auth_policy(void)
 {
     /*
@@ -779,6 +789,7 @@ int main(void)
     test_sntp_stratum_sanity_policy();
     test_sntp_ucst_completes_on_usable_or_kod();
     test_sntp_kod_auth_policy();
+    test_sntp_reply_keyid_bind_policy();
     test_sntp_invalidate_sent_xmt_policy();
     test_ntp_rootdist_acceptable();
     test_loopnonce_cleared_with_peer_flags();

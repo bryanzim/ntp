@@ -52,6 +52,7 @@ extern void test_RejectUnsyncedServer(void);
 extern void test_RejectStratumZeroNonKoD(void);
 extern void test_RejectZeroServerTimestamps(void);
 extern void test_UcstReplyCompletesQuery(void);
+extern void test_ReplyKeyidMustMatchRequest(void);
 extern void test_InvalidateSentXmt(void);
 extern void test_RejectExcessiveRootDistance(void);
 extern void test_RejectWrongResponseServerMode(void);
@@ -109,7 +110,8 @@ int main(int argc, char* argv[])
     RUN_TEST(test_RejectStratumZeroNonKoD, 35);
     RUN_TEST(test_RejectZeroServerTimestamps, 36);
     RUN_TEST(test_UcstReplyCompletesQuery, 37);
-    RUN_TEST(test_InvalidateSentXmt, 38);
+    RUN_TEST(test_ReplyKeyidMustMatchRequest, 38);
+    RUN_TEST(test_InvalidateSentXmt, 39);
     RUN_TEST(test_RejectExcessiveRootDistance, 39);
     RUN_TEST(test_RejectWrongResponseServerMode, 40);
     RUN_TEST(test_AcceptNoSentPacketBroadcastMode, 41);
