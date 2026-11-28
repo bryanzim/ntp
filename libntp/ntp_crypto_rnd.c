@@ -131,6 +131,7 @@ int ntp_crypto_random_buf(
 int ntp_client_xmt_nonce(
     l_fp* nonce)
 {
+    static int logged_fail;
     int tries;
 
     ntp_crypto_srandom();
@@ -138,12 +139,24 @@ int ntp_client_xmt_nonce(
     {
         if (0 != ntp_crypto_random_buf(nonce, sizeof(*nonce)))
         {
+            if (!logged_fail)
+            {
+                msyslog(LOG_ERR,
+                        "client xmt CSPRNG unavailable; falling back to clock Transmit Timestamp");
+                logged_fail = 1;
+            }
             return -1;
         }
         if (!L_ISZERO(nonce))
         {
             return 0;
         }
+    }
+    if (!logged_fail)
+    {
+        msyslog(LOG_ERR,
+                "client xmt CSPRNG returned only zeros; falling back to clock Transmit Timestamp");
+        logged_fail = 1;
     }
     return -1;
 }

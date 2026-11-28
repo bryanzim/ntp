@@ -194,6 +194,10 @@ test_client_xmt_nonce(void)
     expect_true("second client xmt nonce non-zero", !L_ISZERO(&n2));
     expect_true("successive client xmt nonces differ",
                 !L_ISEQU(&n1, &n2));
+    /*
+     * Fail-open path logs once via msyslog when CSPRNG is unavailable
+     * (S2); success path here confirms the preferred draft behavior.
+     */
 }
 
 static void
