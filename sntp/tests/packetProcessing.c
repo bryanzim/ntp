@@ -35,6 +35,7 @@ void test_RejectUnsyncedServer(void);
 void test_RejectStratumZeroNonKoD(void);
 void test_RejectZeroServerTimestamps(void);
 void test_UcstReplyCompletesQuery(void);
+void test_InvalidateSentXmt(void);
 void test_RejectWrongResponseServerMode(void);
 void test_AcceptNoSentPacketBroadcastMode(void);
 void test_CorrectUnauthenticatedPacket(void);
@@ -460,6 +461,21 @@ void test_UcstReplyCompletesQuery(void)
     TEST_ASSERT_FALSE(sntp_ucst_reply_completes_query(PACKET_UNUSEABLE));
     TEST_ASSERT_FALSE(sntp_ucst_reply_completes_query(SERVER_UNUSEABLE));
     TEST_ASSERT_FALSE(sntp_ucst_reply_completes_query(SERVER_AUTH_FAIL));
+}
+
+
+void test_InvalidateSentXmt(void)
+{
+    l_fp tmp;
+
+    /* N15: clearing sent xmt makes a rematch fail origin check. */
+    TEST_ASSERT_FALSE(L_ISZERO(&testspkt.p.xmt));
+    sntp_invalidate_sent_xmt(&testspkt.p);
+    TEST_ASSERT_TRUE(L_ISZERO(&testspkt.p.xmt));
+    TEST_ASSERT_EQUAL(PACKET_UNUSEABLE,
+                      process_pkt(&testpkt.p, &testsock, LEN_PKT_NOMAC,
+                                  MODE_SERVER, &testspkt.p, "UnitTest"));
+    (void)tmp;
 }
 
 

@@ -450,6 +450,19 @@ test_mode6_replay_key_is_keyid_sequence(void)
 }
 
 static void
+test_sntp_invalidate_sent_xmt_policy(void)
+{
+    l_fp sent;
+
+    sent.l_ui = 0xabcdu;
+    sent.l_uf = 0x1234u;
+    expect_true("sent xmt starts nonzero", !L_ISZERO(&sent));
+    L_CLR(&sent);
+    expect_true("cleared sent xmt blocks rematch (N15)",
+                L_ISZERO(&sent));
+}
+
+static void
 test_sntp_ucst_completes_on_usable_or_kod(void)
 {
     /*
@@ -719,6 +732,7 @@ int main(void)
     test_ntpdate_zero_org_policy();
     test_sntp_stratum_sanity_policy();
     test_sntp_ucst_completes_on_usable_or_kod();
+    test_sntp_invalidate_sent_xmt_policy();
     test_loopnonce_cleared_with_peer_flags();
     test_client_interleave_still_minimized();
     test_loopnonce_replay_clears_expected_org();

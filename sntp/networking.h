@@ -46,6 +46,20 @@ sntp_ucst_reply_completes_query(
             (process_pkt_rc == KOD_RATE));
 }
 
+/*
+ * After a usable reply or KoD, clear the sent xmt so a duplicate
+ * cannot rematch (N15). process_pkt rejects zero spkt->xmt.
+ */
+static inline void
+sntp_invalidate_sent_xmt(
+    struct pkt* x_pkt)
+{
+    if (x_pkt != NULL)
+    {
+        L_CLR(&x_pkt->xmt);
+    }
+}
+
 /* prototypes */
 int sendpkt(SOCKET rsock, sockaddr_u* dest, struct pkt* pkt, int len);
 int recvdata(SOCKET rsock, sockaddr_u* sender, void* rdata,

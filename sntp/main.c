@@ -1009,6 +1009,7 @@ void sock_cb(
     {
         dec_pending_ntp(spkt->dctx->name, &spkt->addr);
         spkt->done = TRUE;
+        sntp_invalidate_sent_xmt(&spkt->x_pkt);
     }
 
 
