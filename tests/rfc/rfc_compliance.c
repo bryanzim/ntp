@@ -258,6 +258,45 @@ test_loopnonce_replay_clears_expected_org(void)
 }
 
 static void
+test_peer_kod_expected_org_all_flips(void)
+{
+    struct peer peer;
+    l_fp aorg;
+    l_fp borg;
+    l_fp nonce;
+
+    memset(&peer, 0, sizeof(peer));
+    aorg.l_ui = 0xa0a0a0a0U;
+    aorg.l_uf = 0xa1a1a1a1U;
+    borg.l_ui = 0xb0b0b0b0U;
+    borg.l_uf = 0xb1b1b1b1U;
+    nonce.l_ui = 0xc0c0c0c0U;
+    nonce.l_uf = 0xc1c1c1c1U;
+    peer.aorg = aorg;
+    peer.borg = borg;
+    peer.nonce = nonce;
+
+    peer.flip = 0;
+    expect_true("KoD flip 0 uses aorg",
+                L_ISEQU(peer_kod_expected_org(&peer), &aorg));
+
+    peer.flags = FLAG_LOOPNONCE;
+    expect_true("KoD flip 0 LOOPNONCE uses nonce",
+                L_ISEQU(peer_kod_expected_org(&peer), &nonce));
+
+    peer.flags = 0;
+    peer.flip = 1;
+    expect_true("KoD flip 1 uses borg",
+                L_ISEQU(peer_kod_expected_org(&peer), &borg));
+
+    peer.flip = -1;
+    expect_true("KoD flip -1 uses aorg (must not skip)",
+                L_ISEQU(peer_kod_expected_org(&peer), &aorg));
+    expect_true("KoD flip -1 is not borg",
+                !L_ISEQU(peer_kod_expected_org(&peer), &borg));
+}
+
+static void
 test_peer_expected_org_pool_match(void)
 {
     struct peer peer;
@@ -409,6 +448,7 @@ int main(void)
     test_client_xmt_nonce();
     test_peer_xmt_local_offset_t1();
     test_peer_expected_org_pool_match();
+    test_peer_kod_expected_org_all_flips();
     test_loopnonce_replay_clears_expected_org();
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();

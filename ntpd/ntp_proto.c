@@ -368,14 +368,7 @@ valid_NAK(
      * The ORIGIN must match, or this cannot be a valid NAK, either.
      */
 
-    if (peer->flip > 0)
-    {
-        myorg = &peer->borg;
-    }
-    else
-    {
-        myorg = (l_fp*)peer_expected_org(peer);
-    }
+    myorg = (l_fp*)peer_kod_expected_org(peer);
 
     NTOHL_FP(&rpkt->org, &p_org);
 
@@ -2196,28 +2189,17 @@ void receive(
             return;
         }
 
-        /* Be conservative — match against wire xmt (nonce or aorg). */
-        if ((peer->flip == 0) &&
-            !L_ISEQU(&p_org, peer_expected_org(peer)))
+        /* Origin must match for every flip (incl. -1); RFC 5905 §8. */
+        if (!L_ISEQU(&p_org, peer_kod_expected_org(peer)))
         {
-            const l_fp* expect = peer_expected_org(peer);
+            const l_fp* expect = peer_kod_expected_org(peer);
 
             peer->bogusorg++;
             msyslog(LOG_INFO,
-                    "receive: flip 0 KoD origin timestamp 0x%x.%08x from %s does not match 0x%x.%08x - ignoring.",
+                    "receive: KoD origin timestamp 0x%x.%08x from %s (flip %d) does not match 0x%x.%08x - ignoring.",
                     p_org.l_ui, p_org.l_uf,
-                    ntoa(&peer->srcadr),
+                    ntoa(&peer->srcadr), peer->flip,
                     expect->l_ui, expect->l_uf);
-            return;
-        }
-        else if ((peer->flip == 1) && !L_ISEQU(&p_org, &peer->borg))
-        {
-            peer->bogusorg++;
-            msyslog(LOG_INFO,
-                    "receive: flip 1 KoD origin timestamp 0x%x.%08x from %s does not match interleave 0x%x.%08x - ignoring.",
-                    p_org.l_ui, p_org.l_uf,
-                    ntoa(&peer->srcadr),
-                    peer->borg.l_ui, peer->borg.l_uf);
             return;
         }
 

@@ -489,6 +489,26 @@ peer_expected_org(
     }
     return &peer->aorg;
 }
+
+/*
+ * Expected origin for KoD / crypto-NAK validation across basic and
+ * interleaved modes (RFC 5905 §8). flip>0 uses borg; flip<0 uses aorg;
+ * flip==0 uses peer_expected_org().
+ */
+static inline const l_fp*
+peer_kod_expected_org(
+    const struct peer* peer)
+{
+    if (peer->flip > 0)
+    {
+        return &peer->borg;
+    }
+    if (peer->flip < 0)
+    {
+        return &peer->aorg;
+    }
+    return peer_expected_org(peer);
+}
 #define FLAG_DISABLED 0x40000   /* peer is being torn down */
 
 /*
