@@ -4703,14 +4703,19 @@ peer_xmit(
         return;
     }
     /*
-     * Client (mode 3) basic-mode packets omit system state that is
-     * unused by servers and that can fingerprint the client
-     * (draft-ietf-ntp-data-minimization). Symmetric/broadcast and
-     * interleaved client still send the classic header.
+     * Client (mode 3) packets omit system state that fingerprints the
+     * client (draft-ietf-ntp-data-minimization). Interleaved clients
+     * still carry org/rec for the protocol; xmt is filled later.
+     * Symmetric/broadcast keep the classic header.
      */
-    if ((MODE_CLIENT == peer->hmode) && (0 == peer->flip))
+    if (MODE_CLIENT == peer->hmode)
     {
         ntp_minimize_client_header(&xpkt, peer->version, peer->hpoll);
+        if (peer->flip != 0)
+        {
+            HTONL_FP(&peer->rec, &xpkt.org);
+            HTONL_FP(&peer->dst, &xpkt.rec);
+        }
     }
     else
     {

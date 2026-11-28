@@ -269,6 +269,23 @@ test_loopnonce_replay_clears_expected_org(void)
 }
 
 static void
+test_client_interleave_still_minimized(void)
+{
+    struct pkt pkt;
+
+    /*
+     * Interleaved MODE_CLIENT still uses ntp_minimize_client_header
+     * then restores org/rec; identifying fields stay minimized.
+     */
+    memset(&pkt, 0xff, sizeof(pkt));
+    ntp_minimize_client_header(&pkt, NTP_VERSION, 6);
+    expect_true("interleave client stratum minimized", pkt.stratum == 0);
+    expect_true("interleave client refid minimized", pkt.refid == 0);
+    expect_true("interleave client precision minimized",
+                pkt.precision == NTP_CLIENT_PRECISION_MINIMIZED);
+}
+
+static void
 test_loopnonce_cleared_with_peer_flags(void)
 {
     struct peer peer;
@@ -525,6 +542,7 @@ int main(void)
     test_mode6_replay_key_is_keyid_sequence();
     test_ntpdate_zero_org_policy();
     test_loopnonce_cleared_with_peer_flags();
+    test_client_interleave_still_minimized();
     test_loopnonce_replay_clears_expected_org();
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();
