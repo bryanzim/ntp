@@ -18,6 +18,7 @@
 #include "ntp_io.h"
 #include "ntp_refclock.h"
 #include "ntp_request.h"
+#include "ntp_rfc.h"
 #include "ntp_stdlib.h"
 #include "ntpd.h"
 
@@ -611,6 +612,31 @@ void process_private(
 #endif
         )
         {
+            /*
+             * N61: when the key matches but the IP is untrusted,
+             * count/log like mode-6 authIP (still INFO_ERR_AUTH).
+             */
+            if (INFO_IS_AUTH(inpkt->auth_seq) && info_auth_keyid &&
+                (ntohl(tailinpkt->keyid) == info_auth_keyid) &&
+                !authistrustedip(info_auth_keyid, srcadr))
+            {
+                static u_long mode7_authip_last_log;
+
+                if (ntp_authip_fail_counts_badauth())
+                {
+                    sys_badauth++;
+                }
+                if (ntp_authip_fail_log_with_source() &&
+                    ntp_authip_log_allow(current_time,
+                                        mode7_authip_last_log,
+                                        ntp_authip_log_interval()))
+                {
+                    mode7_authip_last_log = current_time;
+                    msyslog(LOG_INFO,
+                            "mode7: authIP from %s",
+                            ntoa(srcadr));
+                }
+            }
             DPRINTF(5, ("failed auth %d info_auth_keyid %u pkt keyid %u maclen %lu\n",
                         INFO_IS_AUTH(inpkt->auth_seq),
                         info_auth_keyid,
