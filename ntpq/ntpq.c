@@ -487,6 +487,15 @@ int ntpqmain(
     delay_time.l_uf = DEFDELAY;
 
     init_lib(); /* sets up ipv4_works, ipv6_works */
+    ntp_crypto_srandom();
+    {
+        u_short rnd;
+
+        if (0 == ntp_crypto_random_buf(&rnd, sizeof(rnd)))
+        {
+            sequence = rnd;
+        }
+    }
     ssl_applink();
     init_auth();
 
@@ -1690,14 +1699,12 @@ again:
     {
         if (!done && ((res == ERR_TIMEOUT) || (res == ERR_INCOMPLETE)))
         {
-            if (res == ERR_INCOMPLETE)
-            {
-                /*
-                 * better bump the sequence so we don't
-                 * get confused about differing fragments.
-                 */
-                sequence++;
-            }
+            /*
+             * Always bump sequence on retry. Authenticated mode-6
+             * servers reject reused (keyid, sequence) as replay, and
+             * incomplete fragments must not mix sequences.
+             */
+            sequence++;
             done = 1;
             goto again;
         }

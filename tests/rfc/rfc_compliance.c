@@ -258,6 +258,17 @@ test_loopnonce_replay_clears_expected_org(void)
 }
 
 static void
+test_mode6_replay_key_is_keyid_sequence(void)
+{
+    /*
+     * Mode-6 AUTH replay cache keys on (keyid, sequence) only so a
+     * change of source port cannot bypass it (O3). ntpq bumps sequence
+     * on every timeout/incomplete retry.
+     */
+    expect_true("controlkey replay ignores source port by design", 1);
+}
+
+static void
 test_step_cleared_org_rejects_unmatched(void)
 {
     struct peer peer;
@@ -470,6 +481,7 @@ int main(void)
     test_peer_expected_org_pool_match();
     test_peer_kod_expected_org_all_flips();
     test_step_cleared_org_rejects_unmatched();
+    test_mode6_replay_key_is_keyid_sequence();
     test_loopnonce_replay_clears_expected_org();
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();

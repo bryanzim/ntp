@@ -52,14 +52,14 @@ struct ctl_proc
 
 /*
  * Authenticated mode-6 request replay cache (RFC 8633 §3.4).
- * Rejects duplicate (src, keyid, sequence) within a TTL window.
+ * Keyed on (keyid, sequence) only — source port is not in the MAC, so
+ * including it would allow bypass by replaying from another port.
  */
-#define CTL_AUTH_REPLAY_SLOTS 32
+#define CTL_AUTH_REPLAY_SLOTS 64
 #define CTL_AUTH_REPLAY_TTL 300 /* seconds */
 
 struct ctl_auth_replay_entry
 {
-    sockaddr_u addr;
     keyid_t keyid;
     u_short sequence;
     u_long when;
@@ -68,7 +68,7 @@ struct ctl_auth_replay_entry
 
 static struct ctl_auth_replay_entry ctl_auth_replay[CTL_AUTH_REPLAY_SLOTS];
 
-static int ctl_auth_replay_seen(sockaddr_u*, keyid_t, u_short);
+static int ctl_auth_replay_seen(keyid_t, u_short);
 
 /*
  * Request processing routines
@@ -873,7 +873,6 @@ void init_control(void)
  */
 static int
 ctl_auth_replay_seen(
-    sockaddr_u* addr,
     keyid_t keyid,
     u_short sequence)
 {
@@ -903,8 +902,7 @@ ctl_auth_replay_seen(
             continue;
         }
         if ((ctl_auth_replay[i].keyid == keyid) &&
-            (ctl_auth_replay[i].sequence == sequence) &&
-            ADDR_PORT_EQ(&ctl_auth_replay[i].addr, addr))
+            (ctl_auth_replay[i].sequence == sequence))
         {
             return 1;
         }
@@ -915,7 +913,6 @@ ctl_auth_replay_seen(
         }
     }
     i = (free_slot >= 0) ? free_slot : oldest;
-    ctl_auth_replay[i].addr = *addr;
     ctl_auth_replay[i].keyid = keyid;
     ctl_auth_replay[i].sequence = sequence;
     ctl_auth_replay[i].when = current_time;
@@ -1438,10 +1435,10 @@ void process_control(
                 return;
             }
             if ((cc->flags == AUTH) && res_authokay &&
-                ctl_auth_replay_seen(&rbufp->recv_srcadr, res_keyid,
-                                     ntohs(pkt->sequence)))
+                ctl_auth_replay_seen(res_keyid, ntohs(pkt->sequence)))
             {
-                DPRINTF(2, ("mode 6 AUTH replay seq %u from %s\n",
+                DPRINTF(2, ("mode 6 AUTH replay key %u seq %u from %s\n",
+                            (unsigned)res_keyid,
                             (unsigned)ntohs(pkt->sequence),
                             stoa(&rbufp->recv_srcadr)));
                 ctl_error(CERR_PERMISSION);
