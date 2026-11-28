@@ -2275,8 +2275,9 @@ void receive(
 
         if (RATEKISS == kissCode)
         {
-            msyslog(LOG_INFO, "RATE KoD from %s poll %u",
-                    ntoa(&peer->srcadr), 1u << pkt->ppoll);
+            /* Log raw ppoll; clamp happens later (N17). */
+            msyslog(LOG_INFO, "RATE KoD from %s ppoll %u",
+                    ntoa(&peer->srcadr), (unsigned)pkt->ppoll);
         }
         else
         {

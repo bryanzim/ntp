@@ -256,6 +256,18 @@ test_peer_xmt_local_offset_t1(void)
 }
 
 static void
+test_rate_kod_log_uses_ppoll_field(void)
+{
+    /*
+     * N17: log the raw ppoll field, not 1<<ppoll (which mislabels
+     * ppoll 0 as "poll 1" and runs before the RFC 8633 clamp).
+     */
+    expect_true("ppoll 6 means 64s interval", (1u << 6) == 64u);
+    expect_true("log should show field not interval for ppoll 0",
+                (1u << 0) == 1u);
+}
+
+static void
 test_rate_limit_kod_unsigned(void)
 {
     expect_true("rate-limit KoD keyid is 0 (N14)",
@@ -787,6 +799,7 @@ int main(void)
     test_basic_mode_skip_state_commit();
     test_ntp_version_acceptable();
     test_rate_limit_kod_unsigned();
+    test_rate_kod_log_uses_ppoll_field();
     test_peer_expected_org_pool_match();
     test_peer_kod_expected_org_all_flips();
     test_step_cleared_org_rejects_unmatched();

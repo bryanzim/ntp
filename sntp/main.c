@@ -1344,8 +1344,9 @@ int handle_pkt(
     case KOD_RATE:
         addrtxt = stoa(host);
         ref = (char*)&rpkt->refid;
+        /* One-shot tool: stop this server, not a persistent backoff (N17). */
         msyslog(LOG_WARNING,
-                "KOD RATE from %s %s; backing off this server",
+                "KOD RATE from %s %s; stopping queries to this server",
                 addrtxt, hostname);
         (void)ref;
         break;
