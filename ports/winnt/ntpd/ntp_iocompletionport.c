@@ -57,6 +57,7 @@ Juergen Perlinger (perlinger@ntp.org) Feb 2012
 
 #ifdef HAVE_IO_COMPLETION_PORT
 
+#include "ntp_calendar.h"
 #include "ntp_iocompletionport.h"
 #include "ntp_iocplmem.h"
 #include "ntp_iocpltypes.h"
