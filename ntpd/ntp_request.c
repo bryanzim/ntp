@@ -542,14 +542,25 @@ void process_private(
         {
             sys_badlength++;
         }
+        /* N76: INFO + shared interval, matching N68 over-long. */
         NLOG(NLOG_SYSEVENT)
-        if (current_time >= quiet_until)
+        if (ntp_authip_log_allow(current_time, quiet_until,
+                                ntp_authip_log_interval()))
         {
-            msyslog(LOG_ERR,
-                    "process_private: drop test %d"
-                    " failed, pkt from %s",
-                    ec, stoa(srcadr));
-            quiet_until = current_time + 60;
+            quiet_until = current_time;
+            if (ntp_mode7_drop_test_log_info())
+            {
+                msyslog(LOG_INFO,
+                        "mode7: drop test %d failed, pkt from %s",
+                        ec, ntoa(srcadr));
+            }
+            else
+            {
+                msyslog(LOG_ERR,
+                        "process_private: drop test %d"
+                        " failed, pkt from %s",
+                        ec, stoa(srcadr));
+            }
         }
         return;
     }

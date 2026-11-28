@@ -173,6 +173,8 @@ test_mobilize_keyid_ip_check(void)
                 ntp_authip_fail_log_with_source());
     expect_true("mode-6 framing drops count badlength (N75)",
                 ntp_mode6_fmt_counts_badlength());
+    expect_true("mode-7 early drop logs at INFO (N76)",
+                ntp_mode7_drop_test_log_info());
     expect_true("NEWPASS authIP logs with source address (N51)",
                 ntp_authip_fail_log_with_source());
     expect_true("fxmit/mobilize authIP also log with source (N55)",

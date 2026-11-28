@@ -383,6 +383,15 @@ ntp_mode6_fmt_counts_badlength(void)
 }
 
 /*
+ * Mode-7 early header sanity drop logs at INFO (N76), matching N68.
+ */
+static inline int
+ntp_mode7_drop_test_log_info(void)
+{
+    return 1;
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */
