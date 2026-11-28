@@ -5567,16 +5567,8 @@ pool_xmit(
     restrict_source(rmtadr, FALSE, 1 + POOL_SOLICIT_WINDOW);
     lcladr = findinterface(rmtadr);
     memset(&xpkt, 0, sizeof(xpkt));
-    xpkt.li_vn_mode = PKT_LI_VN_MODE(sys_leap, pool->version,
-                                     MODE_CLIENT);
-    xpkt.stratum = STRATUM_TO_PKT(sys_stratum);
-    xpkt.ppoll = pool->hpoll;
-    xpkt.precision = sys_precision;
-    xpkt.refid = sys_refid;
-    xpkt.rootdelay = HTONS_FP(DTOFP(sys_rootdelay));
-    xpkt.rootdisp = HTONS_FP(DTOUFP(sys_rootdisp));
-    /* Bug 3596: What are the pros/cons of using sys_reftime here? */
-    HTONL_FP(&sys_reftime, &xpkt.reftime);
+    /* Pool solicit is MODE_CLIENT — minimize like peer_xmit. */
+    ntp_minimize_client_header(&xpkt, pool->version, pool->hpoll);
 
     get_systime(&xmt_tx);
     pool->aorg = xmt_tx;

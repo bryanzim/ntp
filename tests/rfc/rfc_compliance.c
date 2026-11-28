@@ -130,7 +130,7 @@ test_client_data_minimization(void)
     expect_true("minimized version preserved",
                 PKT_VERSION(pkt.li_vn_mode) == NTP_VERSION);
 
-    /* Shared helper used by ntpd, ntpdate, and sntp client transmits. */
+    /* Shared helper used by ntpd, ntpdate, sntp, and pool_xmit. */
     memset(&pkt, 0xff, sizeof(pkt));
     ntp_minimize_client_header(&pkt, NTP_OLDVERSION, NTP_MINPOLL);
     expect_true("ntpdate-style poll is NTP_MINPOLL",
@@ -141,6 +141,13 @@ test_client_data_minimization(void)
                 PKT_LEAP(pkt.li_vn_mode) == LEAP_NOWARNING);
     expect_true("old-version bits preserved",
                 PKT_VERSION(pkt.li_vn_mode) == NTP_OLDVERSION);
+
+    memset(&pkt, 0x5a, sizeof(pkt));
+    ntp_minimize_client_header(&pkt, NTP_VERSION, 10);
+    expect_true("pool-style poll preserved", pkt.ppoll == 10);
+    expect_true("pool-style root fields zeroed",
+                (pkt.rootdelay == 0) && (pkt.rootdisp == 0) &&
+                    (pkt.refid == 0) && (pkt.precision == 0));
 }
 
 
