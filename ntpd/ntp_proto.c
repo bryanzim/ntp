@@ -1780,6 +1780,14 @@ void receive(
         {
             match_ep = NULL;
         }
+        /* N36: refuse broadcast mobilize with untrusted key IP. */
+        if (ntp_mobilize_keyid_needs_ip_check(skeyid) &&
+            !authistrustedip(skeyid, &rbufp->recv_srcadr))
+        {
+            DPRINTF(2, ("receive: AM_NEWBCL drop: authIP\n"));
+            sys_restricted++;
+            return;
+        }
         /*
          * Determine whether to execute the initial volley.
          */

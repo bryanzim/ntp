@@ -90,6 +90,8 @@ test_mobilize_keyid_ip_check(void)
                 !ntp_fxmit_needs_authip_check(1000, 0));
     expect_true("fxmit skips authIP for keyid 0",
                 !ntp_fxmit_needs_authip_check(0, 1));
+    expect_true("NEWBCL mobilize needs IP check for symkey (N36)",
+                ntp_mobilize_keyid_needs_ip_check(42));
 }
 
 static void
