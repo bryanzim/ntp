@@ -2015,7 +2015,13 @@ void receive(
             {
                 sys_badauth++;
             }
-            report_event(PEVNT_AUTH, NULL, "authIP");
+            /* N51: include source; NULL-peer report_event logs 0.0.0.0. */
+            if (ntp_authip_fail_log_with_source())
+            {
+                msyslog(LOG_INFO,
+                        "receive: AM_NEWPASS authIP from %s",
+                        ntoa(&rbufp->recv_srcadr));
+            }
             DPRINTF(2, ("receive: AM_NEWPASS drop: authIP\n"));
             sys_restricted++;
             return;

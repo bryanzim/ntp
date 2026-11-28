@@ -181,6 +181,16 @@ ntp_newpass_reply_mode(void)
 }
 
 /*
+ * Prefer a source-address msyslog over NULL-peer report_event for
+ * pre-association authIP fails (N51).
+ */
+static inline int
+ntp_authip_fail_log_with_source(void)
+{
+    return 1;
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */
