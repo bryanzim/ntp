@@ -1,0 +1,17 @@
+RFC / BCP compliance tests
+==========================
+
+test-rfc-compliance (CMake target) checks policy helpers and build
+posture against:
+
+  RFC 8573  AES-CMAC preferred; MD5 deprecated for MACs
+  RFC 8633  RATE KoD poll clamp, default restrict bits, source count
+  RFC 8915  NTS is not implemented (NTP_HAVE_NTS == 0)
+
+These tests do not implement Network Time Security. Adding RFC 8915
+NTS is a separate project (NTS-KE over TLS plus NTP extension fields).
+
+Build and run with the Windows CMake presets:
+
+  cmake --build --preset x64-Debug --target test-rfc-compliance
+  ctest --test-dir out/build/x64-Debug -R rfc-compliance
