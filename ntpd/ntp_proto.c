@@ -2650,6 +2650,11 @@ void receive(
         {
             report_event(PEVNT_AUTH, peer, "authIP");
             peer->badauth++;
+            /* N57: also bump sys_badauth for sysstats parity. */
+            if (ntp_authip_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
             /* N44/N54: match digest-fail crypto-NAK for symmetric peers. */
             if (ntp_sym_authip_should_nak(hismode, has_mac))
             {
