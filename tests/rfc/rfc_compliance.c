@@ -217,6 +217,32 @@ test_peer_xmt_local_offset_t1(void)
                 L_ISEQU(peer_expected_org(&peer), &wire));
 }
 
+static void
+test_peer_expected_org_pool_match(void)
+{
+    struct peer peer;
+    l_fp local_t1;
+    l_fp wire_nonce;
+
+    memset(&peer, 0, sizeof(peer));
+    local_t1.l_ui = 0x01020304U;
+    local_t1.l_uf = 0x05060708U;
+    wire_nonce.l_ui = 0xdeadbeefU;
+    wire_nonce.l_uf = 0xcafef00dU;
+    peer.aorg = local_t1;
+    peer.xmt_local = local_t1;
+    peer.nonce = wire_nonce;
+
+    expect_true("classic expected org is aorg",
+                L_ISEQU(peer_expected_org(&peer), &local_t1));
+
+    peer.flags |= FLAG_LOOPNONCE;
+    expect_true("pool LOOPNONCE expected org is wire nonce",
+                L_ISEQU(peer_expected_org(&peer), &wire_nonce));
+    expect_true("pool LOOPNONCE expected org is not local T1",
+                !L_ISEQU(peer_expected_org(&peer), &local_t1));
+}
+
 
 static void
 test_rfc8633_autokey_disabled_policy(void)
@@ -342,6 +368,7 @@ int main(void)
     test_client_data_minimization();
     test_client_xmt_nonce();
     test_peer_xmt_local_offset_t1();
+    test_peer_expected_org_pool_match();
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();
     test_rfc5905_peer_event_deny_defined();

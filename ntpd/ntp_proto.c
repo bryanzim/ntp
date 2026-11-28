@@ -368,20 +368,13 @@ valid_NAK(
      * The ORIGIN must match, or this cannot be a valid NAK, either.
      */
 
-    if (FLAG_LOOPNONCE & peer->flags)
+    if (peer->flip > 0)
     {
-        myorg = &peer->nonce;
+        myorg = &peer->borg;
     }
     else
     {
-        if (peer->flip > 0)
-        {
-            myorg = &peer->borg;
-        }
-        else
-        {
-            myorg = &peer->aorg;
-        }
+        myorg = (l_fp*)peer_expected_org(peer);
     }
 
     NTOHL_FP(&rpkt->org, &p_org);
@@ -2197,23 +2190,18 @@ void receive(
             return;
         }
 
-        /* Be conservative — nonce clients match against peer->nonce */
+        /* Be conservative — match against wire xmt (nonce or aorg). */
         if ((peer->flip == 0) &&
-            (((peer->flags & FLAG_LOOPNONCE)
-                  ? !L_ISEQU(&p_org, &peer->nonce)
-                  : !L_ISEQU(&p_org, &peer->aorg))))
+            !L_ISEQU(&p_org, peer_expected_org(peer)))
         {
+            const l_fp* expect = peer_expected_org(peer);
+
             peer->bogusorg++;
             msyslog(LOG_INFO,
                     "receive: flip 0 KoD origin timestamp 0x%x.%08x from %s does not match 0x%x.%08x - ignoring.",
                     p_org.l_ui, p_org.l_uf,
                     ntoa(&peer->srcadr),
-                    (peer->flags & FLAG_LOOPNONCE)
-                        ? peer->nonce.l_ui
-                        : peer->aorg.l_ui,
-                    (peer->flags & FLAG_LOOPNONCE)
-                        ? peer->nonce.l_uf
-                        : peer->aorg.l_uf);
+                    expect->l_ui, expect->l_uf);
             return;
         }
         else if ((peer->flip == 1) && !L_ISEQU(&p_org, &peer->borg))
@@ -2311,10 +2299,10 @@ void receive(
         {
             /* response came in just after we stepped clock, normal */
         }
-        else if ((peer->flags & FLAG_LOOPNONCE)
-                     ? !L_ISEQU(&p_org, &peer->nonce)
-                     : !L_ISEQU(&p_org, &peer->aorg))
+        else if (!L_ISEQU(&p_org, peer_expected_org(peer)))
         {
+            const l_fp* expect = peer_expected_org(peer);
+
             /* are there cases here where we should bail? */
             /* Should we set TEST2 if we decide to try xleave? */
             peer->bogusorg++;
@@ -2322,12 +2310,7 @@ void receive(
             msyslog(LOG_INFO,
                     "duplicate or replay: org 0x%x.%08x does not match 0x%x.%08x from %s@%s",
                     ntohl(pkt->org.l_ui), ntohl(pkt->org.l_uf),
-                    (peer->flags & FLAG_LOOPNONCE)
-                        ? peer->nonce.l_ui
-                        : peer->aorg.l_ui,
-                    (peer->flags & FLAG_LOOPNONCE)
-                        ? peer->nonce.l_uf
-                        : peer->aorg.l_uf,
+                    expect->l_ui, expect->l_uf,
                     hm_str, ntoa(&peer->srcadr));
             if (!L_ISZERO(&peer->dst) && L_ISEQU(&p_org, &peer->dst))
             {
