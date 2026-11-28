@@ -1440,7 +1440,26 @@ void process_control(
         }
         else
         {
+            static u_long mode6_digest_last_log;
+
+            /*
+             * N60: crypto-NAK plus sys_badauth/log parity with
+             * the authIP-fail branch (N41/N59).
+             */
             res_keyid = ntp_authip_fail_reply_keyid();
+            if (ntp_authip_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            if (ntp_authip_fail_log_with_source() &&
+                ntp_authip_log_allow(current_time, mode6_digest_last_log,
+                                    ntp_authip_log_interval()))
+            {
+                mode6_digest_last_log = current_time;
+                msyslog(LOG_INFO,
+                        "control: mode-6 bad digest from %s",
+                        ntoa(&rbufp->recv_srcadr));
+            }
             DPRINTF(3, ("authentication failed\n"));
         }
     }
