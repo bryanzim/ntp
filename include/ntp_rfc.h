@@ -112,4 +112,15 @@ ntp_ef_len_valid(
     return (len >= NTP_MIN_EF_LEN);
 }
 
+/*
+ * Non-zero ppoll must be in the RFC 5905 poll range. Zero is allowed
+ * for data-minimized client packets.
+ */
+static inline int
+ntp_ppoll_acceptable(
+    u_char ppoll)
+{
+    return ((ppoll == 0) || ntp_kod_poll_in_range(ppoll));
+}
+
 #endif /* NTP_RFC_H */

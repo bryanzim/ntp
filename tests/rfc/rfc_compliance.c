@@ -148,6 +148,17 @@ test_rfc5905_deny_rstr_demobilize_policy(void)
 }
 
 static void
+test_rfc5905_ppoll_acceptable(void)
+{
+    expect_true("ppoll 0 acceptable (data minimization)",
+                ntp_ppoll_acceptable(0));
+    expect_true("ppoll 3 acceptable", ntp_ppoll_acceptable(3));
+    expect_true("ppoll 17 acceptable", ntp_ppoll_acceptable(17));
+    expect_true("ppoll 2 rejected", !ntp_ppoll_acceptable(2));
+    expect_true("ppoll 18 rejected", !ntp_ppoll_acceptable(18));
+}
+
+static void
 test_rfc7822_extension_field_lengths(void)
 {
     expect_true("NTP_MIN_EF_LEN is 16", NTP_MIN_EF_LEN == 16U);
@@ -178,6 +189,7 @@ int main(void)
     test_client_data_minimization();
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();
+    test_rfc5905_ppoll_acceptable();
     test_rfc7822_extension_field_lengths();
 
     if (failures)

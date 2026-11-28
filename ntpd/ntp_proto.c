@@ -888,17 +888,12 @@ void receive(
      *
      * At this point, the packet cannot be a mode[67] packet.
      */
-    if (pkt->ppoll && ((NTP_MINPOLL > pkt->ppoll) || (NTP_MAXPOLL < pkt->ppoll)))
+    if (!ntp_ppoll_acceptable(pkt->ppoll))
     {
-#ifdef BUG3870
         DPRINTF(2, ("receive: drop: Invalid ppoll (%d) from %s\n",
                     pkt->ppoll, stoa(&rbufp->recv_srcadr)));
         sys_badlength++;
         return; /* invalid packet poll */
-#else
-        DPRINTF(2, ("receive: info: Invalid ppoll (%d) from %s\n",
-                    pkt->ppoll, stoa(&rbufp->recv_srcadr)));
-#endif
     }
 
     /*
