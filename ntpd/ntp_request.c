@@ -701,6 +701,24 @@ void process_private(
         if (!authdecrypt(info_auth_keyid, (u_int32*)inpkt,
                          recv_len - mac_len, mac_len))
         {
+            static u_long mode7_digest_last_log;
+
+            /*
+             * N63: count/log digest failure like mode-6 (N60).
+             */
+            if (ntp_authip_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            if (ntp_authip_fail_log_with_source() &&
+                ntp_authip_log_allow(current_time, mode7_digest_last_log,
+                                    ntp_authip_log_interval()))
+            {
+                mode7_digest_last_log = current_time;
+                msyslog(LOG_INFO,
+                        "mode7: bad digest from %s",
+                        ntoa(srcadr));
+            }
             DPRINTF(5, ("authdecrypt failed\n"));
             req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
             return;
