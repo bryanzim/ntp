@@ -392,6 +392,16 @@ ntp_mode7_drop_test_log_info(void)
 }
 
 /*
+ * Mode-7 INFO_ERR_FMT replies (including handlers) bump badlength (N77).
+ * Framing sites that call req_ack rely on this instead of local bumps.
+ */
+static inline int
+ntp_mode7_req_ack_fmt_counts_badlength(void)
+{
+    return 1;
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */

@@ -354,9 +354,15 @@ req_ack(
 
     /*
      * send packet and bump counters
+     * N77: all INFO_ERR_FMT replies (handlers included) count badlength.
      */
     sendpkt(srcadr, inter, -1, (struct pkt*)&rpkt, RESP_HEADER_SIZE);
     errorcounter[errcode]++;
+    if ((errcode == INFO_ERR_FMT) &&
+        ntp_mode7_req_ack_fmt_counts_badlength())
+    {
+        sys_badlength++;
+    }
 }
 
 
@@ -625,10 +631,7 @@ void process_private(
     {
         DPRINTF(3, ("process_private: wrong item size, received %d, should be %d or %d\n",
                     temp_size, proc->sizeofitem, proc->v6_sizeofitem));
-        if (ntp_mode7_fmt_counts_badlength())
-        {
-            sys_badlength++;
-        }
+        /* N77: sys_badlength via req_ack INFO_ERR_FMT. */
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -637,10 +640,6 @@ void process_private(
          (recv_len - REQ_LEN_HDR)))
     {
         DPRINTF(3, ("process_private: not enough data\n"));
-        if (ntp_mode7_fmt_counts_badlength())
-        {
-            sys_badlength++;
-        }
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -654,10 +653,6 @@ void process_private(
         client_v6_capable = 0;
         break;
     default:
-        if (ntp_mode7_fmt_counts_badlength())
-        {
-            sys_badlength++;
-        }
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -678,10 +673,6 @@ void process_private(
                          INFO_NITEMS(inpkt->err_nitems)) +
                         REQ_TAIL_MIN))
         {
-            if (ntp_mode7_fmt_counts_badlength())
-            {
-                sys_badlength++;
-            }
             req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
             return;
         }
@@ -759,12 +750,8 @@ void process_private(
             static u_long mode7_badlen_last_log;
 
             /*
-             * N68/N72: rate-limit log; length errors are badlength.
+             * N68/N72/N77: rate-limit log; badlength via req_ack FMT.
              */
-            if (ntp_mode7_badlen_counts_badlength())
-            {
-                sys_badlength++;
-            }
             if (ntp_authip_fail_log_with_source() &&
                 ntp_authip_log_allow(current_time, mode7_badlen_last_log,
                                     ntp_authip_log_interval()))
