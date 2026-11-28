@@ -64,6 +64,18 @@ ntp_rate_kod_peer_poll(
 }
 
 /*
+ * RFC 8633 §5.4: a RATE KoD must increase (never decrease) the client's
+ * polling interval. Floor against the association's configured minpoll.
+ */
+static inline u_char
+ntp_rate_kod_minpoll(
+    u_char kod_poll,
+    u_char minpoll)
+{
+    return (kod_poll > minpoll) ? kod_poll : minpoll;
+}
+
+/*
  * draft-ietf-ntp-data-minimization: Precision SHOULD be 0x20.
  */
 #ifndef NTP_CLIENT_PRECISION_MINIMIZED

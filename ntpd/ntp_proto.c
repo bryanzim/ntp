@@ -2547,11 +2547,12 @@ void receive(
         }
         peer->selbroken++; /* Increment the KoD count */
         report_event(PEVNT_RATE, peer, NULL);
-        peer->minpoll = kod_poll;
-        peer->ppoll = kod_poll;
+        /* Never lower minpoll (RFC 8633 §5.4 — increase poll only). */
+        peer->minpoll = ntp_rate_kod_minpoll(kod_poll, peer->minpoll);
+        peer->ppoll = peer->minpoll;
         peer->burst = peer->retry = 0;
         peer->throttle = (NTP_SHIFT + 1) * (1 << peer->minpoll);
-        poll_update(peer, kod_poll, 0);
+        poll_update(peer, peer->minpoll, 0);
         return; /* kiss-o'-death */
     }
     else if ((kissCode == DENYKISS) || (kissCode == RSTRKISS))

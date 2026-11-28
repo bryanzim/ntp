@@ -58,6 +58,12 @@ test_rfc8633_kod_poll_clamp(void)
                 ntp_rate_kod_peer_poll(10) == 10);
     expect_true("RATE effective poll clamps 17 to 13",
                 ntp_rate_kod_peer_poll(17) == NTP_MAXKODPOLL);
+    expect_true("RATE minpoll floor keeps configured 10 over KoD 6",
+                ntp_rate_kod_minpoll(6, 10) == 10);
+    expect_true("RATE minpoll floor raises configured 6 to KoD 10",
+                ntp_rate_kod_minpoll(10, 6) == 10);
+    expect_true("RATE minpoll floor equal stays equal",
+                ntp_rate_kod_minpoll(8, 8) == 8);
 }
 
 static void
