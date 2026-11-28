@@ -1305,6 +1305,11 @@ void process_control(
     {
         DPRINTF(1, ("Short control packet\n"));
         numctltooshort++;
+        /* N75: surface framing drops in sysstats.badlength. */
+        if (ntp_mode6_fmt_counts_badlength())
+        {
+            sys_badlength++;
+        }
         return;
     }
 
@@ -1330,6 +1335,10 @@ void process_control(
         {
             numctlbadoffset++;
         }
+        if (ntp_mode6_fmt_counts_badlength())
+        {
+            sys_badlength++;
+        }
         return;
     }
 
@@ -1339,6 +1348,10 @@ void process_control(
         DPRINTF(1, ("unknown version %d in control packet\n",
                     res_version));
         numctlbadversion++;
+        if (ntp_mode6_fmt_counts_badlength())
+        {
+            sys_badlength++;
+        }
         return;
     }
 
@@ -1381,6 +1394,10 @@ void process_control(
     {
         ctl_error(CERR_BADFMT);
         numctldatatooshort++;
+        if (ntp_mode6_fmt_counts_badlength())
+        {
+            sys_badlength++;
+        }
         return;
     }
 
