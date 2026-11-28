@@ -277,6 +277,13 @@ typedef int socklen_t;
 /* #define AUTOKEY */
 #define HAVE_OPENSSL_CMAC_H
 #define ENABLE_CMAC
+/*
+ * RFC 8573: reject MD5 NTP MACs when AES-CMAC is available.
+ * Define NTP_REJECT_MD5 0 (or pass -DNTP_REJECT_MD5=0) for legacy MD5.
+ */
+#ifndef NTP_REJECT_MD5
+#define NTP_REJECT_MD5 1
+#endif
 #endif
 extern void arc4random_buf(void* buf, size_t nbytes);
 

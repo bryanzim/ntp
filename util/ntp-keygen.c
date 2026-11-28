@@ -86,6 +86,7 @@
 #include "ntp_assert.h"
 #include "ntp_libopts.h"
 #include "ntp_random.h"
+#include "ntp_rfc.h"
 #include "ntp_stdlib.h"
 #include "ntp_unixtime.h"
 
@@ -970,7 +971,9 @@ int gen_md5(
     const char* id /* file name id */
 )
 {
+#if !NTP_REJECT_MD5
     u_char md5key[MD5SIZE + 1]; /* MD5 key */
+#endif
     FILE* str;
     int i, j;
 #ifdef OPENSSL
@@ -998,6 +1001,7 @@ int gen_md5(
                 i, hexstr);
     }
 #endif /* OPENSSL && ENABLE_CMAC */
+#if !NTP_REJECT_MD5
     for (i = 1; i <= MD5KEYS; ++i)
     {
         for (j = 0; j < MD5SIZE; ++j)
@@ -1028,13 +1032,14 @@ int gen_md5(
             md5key[j] = temp;
         }
         md5key[j] = '\0';
-#if defined(OPENSSL) && defined(ENABLE_CMAC)
+# if defined(OPENSSL) && defined(ENABLE_CMAC)
         fprintf(str, "%2d MD5 %s  # MD5 key (deprecated by RFC 8573)\n",
                 i + MD5KEYS, md5key);
-#else
+# else
         fprintf(str, "%2d MD5 %s  # MD5 key\n", i, md5key);
-#endif
+# endif
     }
+#endif /* !NTP_REJECT_MD5 */
 #ifdef OPENSSL
     for (i = 1; i <= MD5KEYS; ++i)
     {

@@ -10,6 +10,7 @@
 // #include "ntp_fp.h"
 #include "ntp.h"
 #include "ntp_keyacc.h"
+#include "ntp_rfc.h"
 #include "ntp_stdlib.h"
 #include "ntp_syslog.h"
 
@@ -419,6 +420,15 @@ int authreadkeys(
         /* RFC 8573: MD5 MACs MUST be deprecated */
         if (NID_md5 == keytype)
         {
+            if (!ntp_md5_mac_allowed())
+            {
+                msyslog(LOG_ERR,
+                        "authreadkeys: key %u uses MD5 (rejected per RFC 8573); use AES128CMAC or --enable-md5-mac",
+                        (u_int)keyno);
+                free_keydata(next);
+                next = NULL;
+                continue;
+            }
             msyslog(LOG_WARNING,
                     "authreadkeys: key %u uses MD5 (deprecated by RFC 8573); prefer AES128CMAC",
                     (u_int)keyno);

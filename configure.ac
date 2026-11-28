@@ -3011,6 +3011,35 @@ case "$ntp_libparse" in
 esac
 AC_MSG_RESULT([$ans])
 
+# RFC 8573: MD5 MACs MUST be deprecated. Auto-reject when CMAC is
+# available (see ntp_rfc.h); --enable-md5-mac forces allow for legacy.
+AC_ARG_ENABLE(
+    [md5-mac],
+    AS_HELP_STRING(
+	[--enable-md5-mac],
+	[allow deprecated MD5 NTP MACs (default: auto)]
+	),
+    [ntp_md5_mac=$enableval],
+    [ntp_md5_mac=]
+)
+case "$ntp_md5_mac" in
+ yes)
+    AC_DEFINE([NTP_REJECT_MD5], [0],
+	[0=allow MD5 NTP MACs for legacy interop])
+    ntp_md5_mac=yes
+    ;;
+ no)
+    AC_DEFINE([NTP_REJECT_MD5], [1],
+	[1=reject MD5 NTP MACs per RFC 8573])
+    ntp_md5_mac=no
+    ;;
+ *)
+    ntp_md5_mac=auto
+    ;;
+esac
+AC_MSG_CHECKING([if deprecated MD5 NTP MACs will be allowed])
+AC_MSG_RESULT([$ntp_md5_mac])
+
 # RFC 8633 §4.2: Autokey SHOULD NOT be used; require explicit opt-in.
 AC_ARG_ENABLE(
     [autokey],

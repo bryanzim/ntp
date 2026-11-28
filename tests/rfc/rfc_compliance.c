@@ -100,6 +100,10 @@ test_rfc8573_cmac_preferred_when_enabled(void)
     expect_true("ENABLE_CMAC defined for RFC 8573 AES-CMAC", 1);
     expect_true("ntp_preferred_mac_nid returns NID_cmac",
                 ntp_preferred_mac_nid() == NID_cmac);
+    expect_true("NTP_REJECT_MD5 rejects MD5 by default with CMAC",
+                NTP_REJECT_MD5 == 1);
+    expect_true("ntp_md5_mac_allowed is false when rejecting",
+                !ntp_md5_mac_allowed());
 #else
     expect_true("ntp_preferred_mac_nid falls back to NID_md5",
                 ntp_preferred_mac_nid() == NID_md5);

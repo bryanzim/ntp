@@ -96,6 +96,26 @@ ntp_kod_deny_should_unpeer(
     return 1;
 }
 
+/*
+ * RFC 8573: MD5 MACs MUST be deprecated. When NTP_REJECT_MD5 is 1,
+ * MD5 symmetric keys are refused at load and omitted from ntp-keygen.
+ * Default: reject when AES-CMAC is available; allow otherwise for
+ * interop. Override with -DNTP_REJECT_MD5=0 or --enable-md5-mac.
+ */
+#ifndef NTP_REJECT_MD5
+# if defined(OPENSSL) && defined(ENABLE_CMAC)
+#  define NTP_REJECT_MD5 1
+# else
+#  define NTP_REJECT_MD5 0
+# endif
+#endif
+
+static inline int
+ntp_md5_mac_allowed(void)
+{
+    return (NTP_REJECT_MD5 == 0);
+}
+
 /* RFC 7822 §7.5: every extension field is at least 16 octets. */
 #ifndef NTP_MIN_EF_LEN
 #define NTP_MIN_EF_LEN 16U
