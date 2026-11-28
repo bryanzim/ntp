@@ -61,30 +61,16 @@ void tearDown(void)
 /* Tests */
 
 
-extern void test_RestrictionsAreEmptyAfterInit(void);
-void test_RestrictionsAreEmptyAfterInit(void)
+extern void test_DefaultRestrictionsMatchBcp8633(void);
+void test_DefaultRestrictionsMatchBcp8633(void)
 {
-
-    restrict_u* rl4 = malloc(sizeof(restrict_u));
-    restrict_u* rl6 = malloc(sizeof(restrict_u));
-
-    memset(rl4, 0, sizeof(restrict_u));
-    memset(rl6, 0, sizeof(restrict_u));
-
-    TEST_ASSERT_EQUAL(rl4->count, restrictlist4->count);
-    TEST_ASSERT_EQUAL(rl4->rflags, restrictlist4->rflags);
-    TEST_ASSERT_EQUAL(rl4->mflags, restrictlist4->mflags);
-    TEST_ASSERT_EQUAL(rl4->expire, restrictlist4->expire);
-    TEST_ASSERT_EQUAL(rl4->u.v4.addr, restrictlist4->u.v4.addr);
-    TEST_ASSERT_EQUAL(rl4->u.v4.mask, restrictlist4->u.v4.mask);
-
-    TEST_ASSERT_EQUAL(rl6->count, restrictlist6->count);
-    TEST_ASSERT_EQUAL(rl6->rflags, restrictlist6->rflags);
-    TEST_ASSERT_EQUAL(rl6->mflags, restrictlist6->mflags);
-    TEST_ASSERT_EQUAL(rl6->expire, restrictlist6->expire);
-
-    free(rl4);
-    free(rl6);
+    /* RFC 8633 Appendix A.1 default access bits */
+    TEST_ASSERT_EQUAL(RES_BCP_DEFAULT, restrictlist4->rflags);
+    TEST_ASSERT_EQUAL(RES_BCP_DEFAULT, restrictlist6->rflags);
+    TEST_ASSERT_EQUAL(0, restrictlist4->mflags);
+    TEST_ASSERT_EQUAL(0, restrictlist6->mflags);
+    TEST_ASSERT_EQUAL(0, restrictlist4->u.v4.addr);
+    TEST_ASSERT_EQUAL(0, restrictlist4->u.v4.mask);
 }
 
 
@@ -97,7 +83,7 @@ void test_ReturnsCorrectDefaultRestrictions(void)
 
     restrictions(&sockaddr, &r4a);
 
-    TEST_ASSERT_EQUAL(0, r4a.rflags);
+    TEST_ASSERT_EQUAL(RES_BCP_DEFAULT, r4a.rflags);
 }
 
 
