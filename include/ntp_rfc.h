@@ -109,6 +109,16 @@ ntp_fxmit_needs_authip_check(
 }
 
 /*
+ * On authIP failure for a verified MAC, reply with a crypto-NAK
+ * (keyid 0) for parity with AUTH_ERROR (N37).
+ */
+static inline keyid_t
+ntp_authip_fail_reply_keyid(void)
+{
+    return 0;
+}
+
+/*
  * draft-ietf-ntp-data-minimization: Precision SHOULD be 0x20.
  */
 #ifndef NTP_CLIENT_PRECISION_MINIMIZED

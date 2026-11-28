@@ -92,6 +92,8 @@ test_mobilize_keyid_ip_check(void)
                 !ntp_fxmit_needs_authip_check(0, 1));
     expect_true("NEWBCL mobilize needs IP check for symkey (N36)",
                 ntp_mobilize_keyid_needs_ip_check(42));
+    expect_true("authIP fail replies with crypto-NAK keyid 0 (N37)",
+                ntp_authip_fail_reply_keyid() == 0);
 }
 
 static void

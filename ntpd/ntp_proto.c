@@ -1481,7 +1481,14 @@ void receive(
                                                  (is_authentic == AUTH_OK)) &&
                     !authistrustedip(skeyid, &rbufp->recv_srcadr))
                 {
-                    DPRINTF(2, ("receive: AM_FXMIT drop: authIP\n"));
+                    /*
+                     * N37: match AUTH_ERROR and send a crypto-NAK
+                     * so ACL misconfig is diagnosable like a bad MAC.
+                     */
+                    fast_xmit(rbufp, MODE_SERVER,
+                              ntp_authip_fail_reply_keyid(),
+                              restrict_mask);
+                    DPRINTF(2, ("receive: AM_FXMIT authIP crypto-NAK\n"));
                     sys_restricted++;
                     return;
                 }
