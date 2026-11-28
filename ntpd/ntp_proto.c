@@ -1994,6 +1994,12 @@ void receive(
                           ntp_authip_fail_reply_keyid(),
                           restrict_mask);
             }
+            /* N48: observability parity with PROCPKT authIP. */
+            if (ntp_mobilize_authip_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            report_event(PEVNT_AUTH, NULL, "authIP");
             DPRINTF(2, ("receive: AM_NEWPASS drop: authIP\n"));
             sys_restricted++;
             return;

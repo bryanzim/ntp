@@ -154,6 +154,16 @@ ntp_sym_authip_should_nak(
 }
 
 /*
+ * NEWPASS authIP fail (no peer yet) should count as badauth and emit
+ * PEVNT_AUTH for parity with the PROCPKT path (N48).
+ */
+static inline int
+ntp_mobilize_authip_counts_badauth(void)
+{
+    return 1;
+}
+
+/*
  * draft-ietf-ntp-data-minimization: Precision SHOULD be 0x20.
  */
 #ifndef NTP_CLIENT_PRECISION_MINIMIZED

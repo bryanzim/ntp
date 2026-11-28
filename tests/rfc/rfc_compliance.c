@@ -120,6 +120,10 @@ test_mobilize_keyid_ip_check(void)
     expect_true("mobilize authIP matches fxmit gate (N47)",
                 ntp_mobilize_needs_authip_check(1000, 1) ==
                     ntp_fxmit_needs_authip_check(1000, 1));
+    expect_true("NEWPASS authIP counts as badauth (N48)",
+                ntp_mobilize_authip_counts_badauth());
+    expect_true("PEVNT_AUTH is a peer event (N48)",
+                (PEVNT_AUTH & PEER_EVENT) != 0);
 }
 
 static void
