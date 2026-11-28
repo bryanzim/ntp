@@ -301,6 +301,16 @@ ntp_version_acceptable(
 }
 
 /*
+ * Rate-limit KoD is emitted before the request MAC is verified.
+ * Always use keyid 0 (unsigned) to avoid a pre-auth MAC oracle (N14).
+ */
+static inline keyid_t
+ntp_rate_limit_kod_keyid(void)
+{
+    return 0;
+}
+
+/*
  * RFC 5905 §8 TEST7-ish: root distance (rootdelay/2 + rootdisp)
  * must be below MAXDISPERSE (N19).
  */

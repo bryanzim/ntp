@@ -256,6 +256,13 @@ test_peer_xmt_local_offset_t1(void)
 }
 
 static void
+test_rate_limit_kod_unsigned(void)
+{
+    expect_true("rate-limit KoD keyid is 0 (N14)",
+                ntp_rate_limit_kod_keyid() == 0);
+}
+
+static void
 test_ntp_version_acceptable(void)
 {
     expect_true("NTP_VERSION is 4", NTP_VERSION == 4);
@@ -704,6 +711,7 @@ int main(void)
     test_basic_mode_zero_rec();
     test_basic_mode_skip_state_commit();
     test_ntp_version_acceptable();
+    test_rate_limit_kod_unsigned();
     test_peer_expected_org_pool_match();
     test_peer_kod_expected_org_all_flips();
     test_step_cleared_org_rejects_unmatched();

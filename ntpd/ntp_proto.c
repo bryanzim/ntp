@@ -1040,14 +1040,18 @@ void receive(
             }
             return; /* rate exceeded */
         }
+        /*
+         * Rate-limit KoD before request MAC verification: send
+         * unsigned so we are not a pre-auth MAC oracle (N14).
+         */
         if (hismode == MODE_CLIENT)
         {
-            fast_xmit(rbufp, MODE_SERVER, skeyid,
+            fast_xmit(rbufp, MODE_SERVER, ntp_rate_limit_kod_keyid(),
                       restrict_mask);
         }
         else
         {
-            fast_xmit(rbufp, MODE_ACTIVE, skeyid,
+            fast_xmit(rbufp, MODE_ACTIVE, ntp_rate_limit_kod_keyid(),
                       restrict_mask);
         }
         return; /* rate exceeded */
