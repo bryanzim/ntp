@@ -2110,6 +2110,18 @@ void receive(
                     ntoa(&peer->srcadr));
             return;
         }
+        /*
+         * Basic mode: zero xmt is unusable. Return before state /
+         * ppoll updates so a spoofed packet cannot wipe xmt_local
+         * or adopt ppoll (N7). Interleaved keeps TEST3 for Bug 2734.
+         */
+        if (ntp_basic_mode_drop_zero_xmt(peer->flip))
+        {
+            msyslog(LOG_INFO,
+                    "receive: zero transmit timestamp from %s",
+                    ntoa(&peer->srcadr));
+            return;
+        }
 
         /*
          * If the transmit timestamp duplicates our previous one, the
@@ -2781,17 +2793,18 @@ void receive(
      * more flashers. Leave if the packet is not good.
      */
     process_packet(peer, pkt, rbufp->recv_length);
-    /* Bug 2734: TEST3 prevents initial interleave sync */
-    if ((~TEST3 & peer->flash) & PKT_TEST_MASK)
+    /*
+     * Keep xmt_local on any flashed reject, including TEST3-only (N7).
+     * Bug 2734: interleaved TEST3-only may still update rec/dst below.
+     */
+    if (ntp_should_clear_xmt_local(peer->flash))
     {
-        /*
-         * Rejected sample: keep xmt_local so a spoofed TEST2 packet
-         * cannot force the next genuine reply to fall back to the
-         * wire nonce as T1.
-         */
+        L_CLR(&peer->xmt_local); /* T1 consumed by accepted sample */
+    }
+    if (!ntp_receive_continue_after_flash(peer->flash, peer->flip))
+    {
         return;
     }
-    L_CLR(&peer->xmt_local); /* T1 consumed by accepted sample */
 
     /* [bug 3592] Update poll. Ideally this should not happen in a
      * receive branch, but too much is going on here... at least we

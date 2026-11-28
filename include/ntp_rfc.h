@@ -203,4 +203,63 @@ ntp_ppoll_acceptable(
     return ((ppoll == 0) || ntp_kod_poll_in_range(ppoll));
 }
 
+/*
+ * Basic-mode (flip==0) packets with a zero transmit timestamp are
+ * unusable: return before peer state updates so a spoofed zero-xmt
+ * packet cannot adopt ppoll or consume xmt_local (N7).
+ */
+static inline int
+ntp_basic_mode_drop_zero_xmt(
+    int flip)
+{
+    return (flip == 0);
+}
+
+/*
+ * After process_packet: clear xmt_local only for an accepted sample
+ * (no PKT_TEST_MASK bits). TEST3-only must not wipe T1 (N7); the
+ * prior (~TEST3) mask treated TEST3-only as success.
+ */
+static inline int
+ntp_should_clear_xmt_local(
+    u_short flash)
+{
+    return ((flash & PKT_TEST_MASK) == 0);
+}
+
+/*
+ * Continue post-process_packet updates (poll / interleave phase)?
+ * Other flash bits always stop. TEST3-only continues only in
+ * interleaved mode (Bug 2734). Basic mode stops so T1 is kept.
+ */
+static inline int
+ntp_receive_continue_after_flash(
+    u_short flash,
+    int flip)
+{
+    if ((~TEST3 & flash) & PKT_TEST_MASK)
+    {
+        return 0;
+    }
+    if (!(flash & PKT_TEST_MASK))
+    {
+        return 1;
+    }
+    return (flip != 0);
+}
+
+/*
+ * RFC 5905 §8 TEST3: basic-mode non-broadcast replies need a nonzero
+ * receive timestamp (N8). Interleaved mode already checks p_rec.
+ */
+static inline int
+ntp_basic_mode_zero_rec(
+    int flip,
+    u_char hismode,
+    const l_fp* p_rec)
+{
+    return ((flip == 0) && (hismode != MODE_BROADCAST) &&
+            L_ISZERO(p_rec));
+}
+
 #endif /* NTP_RFC_H */

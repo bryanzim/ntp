@@ -256,6 +256,37 @@ test_peer_xmt_local_offset_t1(void)
 }
 
 static void
+test_zero_xmt_keeps_xmt_local(void)
+{
+    /*
+     * N7: TEST3-only (e.g. zero xmt) must not clear xmt_local.
+     * Basic mode drops zero-xmt before state updates.
+     */
+    expect_true("basic mode drops zero xmt",
+                ntp_basic_mode_drop_zero_xmt(0));
+    expect_true("interleave keeps zero-xmt TEST3 path",
+                !ntp_basic_mode_drop_zero_xmt(1));
+    expect_true("interleave flip -1 keeps zero-xmt path",
+                !ntp_basic_mode_drop_zero_xmt(-1));
+    expect_true("clean flash clears xmt_local",
+                ntp_should_clear_xmt_local(0));
+    expect_true("TEST3-only keeps xmt_local",
+                !ntp_should_clear_xmt_local(TEST3));
+    expect_true("TEST2 keeps xmt_local",
+                !ntp_should_clear_xmt_local(TEST2));
+    expect_true("TEST2|TEST3 keeps xmt_local",
+                !ntp_should_clear_xmt_local((u_short)(TEST2 | TEST3)));
+    expect_true("TEST3-only basic does not continue",
+                !ntp_receive_continue_after_flash(TEST3, 0));
+    expect_true("TEST3-only interleave continues (Bug 2734)",
+                ntp_receive_continue_after_flash(TEST3, 1));
+    expect_true("TEST2 basic does not continue",
+                !ntp_receive_continue_after_flash(TEST2, 0));
+    expect_true("clean accept continues",
+                ntp_receive_continue_after_flash(0, 0));
+}
+
+static void
 test_loopnonce_replay_clears_expected_org(void)
 {
     struct peer peer;
@@ -572,6 +603,7 @@ int main(void)
     test_client_data_minimization();
     test_client_xmt_nonce();
     test_peer_xmt_local_offset_t1();
+    test_zero_xmt_keeps_xmt_local();
     test_peer_expected_org_pool_match();
     test_peer_kod_expected_org_all_flips();
     test_step_cleared_org_rejects_unmatched();
