@@ -724,10 +724,34 @@ void process_private(
         }
         if (recv_len > REQ_LEN_NOMAC + MAX_MAC_LEN)
         {
+            static u_long mode7_badlen_last_log;
+
+            /*
+             * N68: rate-limit and count; do not flood LOG_ERR.
+             */
+            if (ntp_mode7_badlen_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            if (ntp_authip_fail_log_with_source() &&
+                ntp_authip_log_allow(current_time, mode7_badlen_last_log,
+                                    ntp_authip_log_interval()))
+            {
+                mode7_badlen_last_log = current_time;
+                if (ntp_mode7_badlen_log_info())
+                {
+                    msyslog(LOG_INFO,
+                            "mode7: bad pkt length %zu from %s",
+                            recv_len, ntoa(srcadr));
+                }
+                else
+                {
+                    msyslog(LOG_ERR,
+                            "process_private: bad pkt length %zu",
+                            recv_len);
+                }
+            }
             DPRINTF(5, ("bad pkt length %zu\n", recv_len));
-            msyslog(LOG_ERR,
-                    "process_private: bad pkt length %zu",
-                    recv_len);
             req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
             return;
         }

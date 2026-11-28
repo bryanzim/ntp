@@ -300,6 +300,31 @@ ntp_mode7_premac_fail_counts_badauth(void)
 }
 
 /*
+ * Mode-7 bad packet length: count as badauth and rate-limit the
+ * source log (N68). Prefer INFO over ERR to reduce noise.
+ */
+static inline int
+ntp_mode7_badlen_counts_badauth(void)
+{
+    return 1;
+}
+
+static inline int
+ntp_mode7_badlen_log_info(void)
+{
+    return 1;
+}
+
+/*
+ * Mode-7 missing key (authhavekey fail): count as badauth (N69).
+ */
+static inline int
+ntp_mode7_nokey_counts_badauth(void)
+{
+    return 1;
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */
