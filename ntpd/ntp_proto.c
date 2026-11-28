@@ -2006,7 +2006,8 @@ void receive(
              */
             if (ntp_sym_authip_should_nak(hismode, has_mac))
             {
-                fast_xmit(rbufp, MODE_ACTIVE,
+                /* N52: ACTIVE solicitation → PASSIVE reply. */
+                fast_xmit(rbufp, ntp_newpass_reply_mode(),
                           ntp_authip_fail_reply_keyid(),
                           restrict_mask);
             }
