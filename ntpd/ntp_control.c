@@ -1496,10 +1496,30 @@ void process_control(
                 ctl_auth_replay_seen(res_keyid, ntohs(pkt->sequence),
                                      mac_tag))
             {
+                static u_long mode6_replay_last_log;
+
                 DPRINTF(2, ("mode 6 AUTH replay key %u seq %u from %s\n",
                             (unsigned)res_keyid,
                             (unsigned)ntohs(pkt->sequence),
                             stoa(&rbufp->recv_srcadr)));
+                /* N74: surface replay rejects like other AUTH fails. */
+                if (ntp_ctl_replay_counts_badauth())
+                {
+                    sys_badauth++;
+                }
+                if (ntp_authip_fail_log_with_source() &&
+                    ntp_authip_log_allow(current_time,
+                                        mode6_replay_last_log,
+                                        ntp_authip_log_interval()))
+                {
+                    mode6_replay_last_log = current_time;
+                    msyslog(LOG_INFO,
+                            "control: mode-6 AUTH replay key %u"
+                            " seq %u from %s",
+                            (unsigned)res_keyid,
+                            (unsigned)ntohs(pkt->sequence),
+                            ntoa(&rbufp->recv_srcadr));
+                }
                 ctl_error(CERR_PERMISSION);
                 return;
             }
