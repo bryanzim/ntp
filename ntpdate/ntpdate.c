@@ -861,10 +861,12 @@ receive(
 
     /*
      * Decode the org timestamp and make sure we're getting a response
-     * to our last request.
+     * to our last request. Reject zero org / unset xmt (before first
+     * transmit or after completion) so replays cannot rematch.
      */
     NTOHL_FP(&rpkt->org, &org);
-    if (!L_ISEQU(&org, &server->xmt))
+    if (L_ISZERO(&org) || L_ISZERO(&server->xmt) ||
+        !L_ISEQU(&org, &server->xmt))
     {
         if (debug)
         {
@@ -921,8 +923,12 @@ receive(
         {
             msyslog(LOG_ERR, "%s rate limit response from server.",
                     stoa(&rbufp->recv_srcadr));
-            server->event_time = 0;
-            complete_servers++;
+            if (server->event_time != 0)
+            {
+                server->event_time = 0;
+                L_CLR(&server->xmt);
+                complete_servers++;
+            }
             return;
         }
         if (!memcmp("DENY", &rpkt->refid, 4) ||
@@ -931,8 +937,12 @@ receive(
             msyslog(LOG_ERR, "%s %s KoD from server; stopping queries.",
                     stoa(&rbufp->recv_srcadr),
                     (!memcmp("DENY", &rpkt->refid, 4)) ? "DENY" : "RSTR");
-            server->event_time = 0;
-            complete_servers++;
+            if (server->event_time != 0)
+            {
+                server->event_time = 0;
+                L_CLR(&server->xmt);
+                complete_servers++;
+            }
             return;
         }
     }

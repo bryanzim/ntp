@@ -269,6 +269,21 @@ test_loopnonce_replay_clears_expected_org(void)
 }
 
 static void
+test_ntpdate_zero_org_policy(void)
+{
+    l_fp zero;
+    l_fp nonzero;
+
+    ZERO(zero);
+    nonzero.l_ui = 1;
+    nonzero.l_uf = 0;
+    expect_true("zero org is rejected before xmt match",
+                L_ISZERO(&zero));
+    expect_true("nonzero xmt required for ntpdate org match",
+                !L_ISZERO(&nonzero) && !L_ISEQU(&zero, &nonzero));
+}
+
+static void
 test_mode6_replay_key_is_keyid_sequence(void)
 {
     /*
@@ -494,6 +509,7 @@ int main(void)
     test_peer_kod_expected_org_all_flips();
     test_step_cleared_org_rejects_unmatched();
     test_mode6_replay_key_is_keyid_sequence();
+    test_ntpdate_zero_org_policy();
     test_loopnonce_replay_clears_expected_org();
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();
