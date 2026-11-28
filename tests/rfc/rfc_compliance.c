@@ -124,6 +124,9 @@ test_mobilize_keyid_ip_check(void)
                 ntp_mobilize_authip_counts_badauth());
     expect_true("PEVNT_AUTH is a peer event (N48)",
                 (PEVNT_AUTH & PEER_EVENT) != 0);
+    expect_true("fxmit/mobilize authIP share badauth policy (N50)",
+                ntp_authip_fail_counts_badauth() ==
+                    ntp_mobilize_authip_counts_badauth());
 }
 
 static void

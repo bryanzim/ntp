@@ -1491,6 +1491,10 @@ void receive(
                               ntp_authip_fail_reply_keyid(),
                               restrict_mask);
                     DPRINTF(2, ("receive: AM_FXMIT authIP crypto-NAK\n"));
+                    if (ntp_authip_fail_counts_badauth())
+                    {
+                        sys_badauth++;
+                    }
                     sys_restricted++;
                     return;
                 }
@@ -1592,6 +1596,10 @@ void receive(
                 !authistrustedip(skeyid, &rbufp->recv_srcadr))
             {
                 DPRINTF(2, ("receive: AM_FXMIT mcast drop: authIP\n"));
+                if (ntp_authip_fail_counts_badauth())
+                {
+                    sys_badauth++;
+                }
                 sys_restricted++;
                 return;
             }
@@ -1674,6 +1682,10 @@ void receive(
             !authistrustedip(skeyid, &rbufp->recv_srcadr))
         {
             DPRINTF(2, ("receive: AM_MANYCAST drop: authIP\n"));
+            if (ntp_authip_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
             sys_restricted++;
             return;
         }
@@ -1797,6 +1809,10 @@ void receive(
             !authistrustedip(skeyid, &rbufp->recv_srcadr))
         {
             DPRINTF(2, ("receive: AM_NEWBCL drop: authIP\n"));
+            if (ntp_authip_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
             sys_restricted++;
             return;
         }
@@ -1994,8 +2010,8 @@ void receive(
                           ntp_authip_fail_reply_keyid(),
                           restrict_mask);
             }
-            /* N48: observability parity with PROCPKT authIP. */
-            if (ntp_mobilize_authip_counts_badauth())
+            /* N48/N50: observability parity with other authIP fails. */
+            if (ntp_authip_fail_counts_badauth())
             {
                 sys_badauth++;
             }
