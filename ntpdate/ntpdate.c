@@ -1024,20 +1024,21 @@ receive(
 
     /*
      * Shift this data in, then schedule another transmit.
+     * Invalidate xmt immediately so a duplicate of this reply
+     * cannot rematch before the next transmit.
      */
     server_data(server, (s_fp)di, &ci, 0);
+    L_CLR(&server->xmt);
 
     if ((int)server->filter_nextpt >= sys_samples)
     {
         /*
          * Got all the data we need.  Mark this guy
-         * completed and return. Clear xmt so a duplicate
-         * reply cannot rematch and inflate complete_servers.
+         * completed and return.
          */
         if (server->event_time != 0)
         {
             server->event_time = 0;
-            L_CLR(&server->xmt);
             complete_servers++;
         }
         return;

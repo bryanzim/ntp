@@ -329,6 +329,12 @@ test_ntpdate_zero_org_policy(void)
                 L_ISZERO(&zero));
     expect_true("nonzero xmt required for ntpdate org match",
                 !L_ISZERO(&nonzero) && !L_ISEQU(&zero, &nonzero));
+    /*
+     * After each accepted sample ntpdate clears server->xmt so a
+     * duplicate reply cannot rematch (N5).
+     */
+    expect_true("cleared xmt blocks duplicate sample rematch",
+                L_ISZERO(&zero));
 }
 
 static void
