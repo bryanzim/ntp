@@ -1401,50 +1401,54 @@ void process_control(
                     rbufp->recv_length, properlen, res_keyid,
                     maclen));
 
-        if (!authistrustedip(res_keyid, &rbufp->recv_srcadr))
+        /*
+         * N64: verify MAC before authIP so unknown keys are not
+         * mislabelled as ACL failures (parity with receive AUTH_OK).
+         */
+        if (authdecrypt(res_keyid, (u_int32*)pkt,
+                        rbufp->recv_length - maclen, maclen))
         {
-            static u_long mode6_authip_last_log;
+            if (ntp_ctl_authip_after_mac() &&
+                !authistrustedip(res_keyid, &rbufp->recv_srcadr))
+            {
+                static u_long mode6_authip_last_log;
 
-            /*
-             * N41: match the decrypt-fail path — reply with a
-             * crypto-NAK (keyid 0) instead of signing with the
-             * real key for an untrusted source IP.
-             */
-            res_keyid = ntp_authip_fail_reply_keyid();
-            /* N59: source log + sys_badauth parity with receive(). */
-            if (ntp_authip_fail_counts_badauth())
-            {
-                sys_badauth++;
+                /*
+                 * N41/N59: good MAC from untrusted IP — crypto-NAK.
+                 */
+                res_keyid = ntp_authip_fail_reply_keyid();
+                if (ntp_authip_fail_counts_badauth())
+                {
+                    sys_badauth++;
+                }
+                if (ntp_authip_fail_log_with_source() &&
+                    ntp_authip_log_allow(current_time,
+                                        mode6_authip_last_log,
+                                        ntp_authip_log_interval()))
+                {
+                    mode6_authip_last_log = current_time;
+                    msyslog(LOG_INFO,
+                            "control: mode-6 authIP from %s",
+                            ntoa(&rbufp->recv_srcadr));
+                }
+                DPRINTF(3, ("invalid keyid %08x\n",
+                            ntohl(*pkid)));
             }
-            if (ntp_authip_fail_log_with_source() &&
-                ntp_authip_log_allow(current_time, mode6_authip_last_log,
-                                    ntp_authip_log_interval()))
+            else
             {
-                mode6_authip_last_log = current_time;
-                msyslog(LOG_INFO,
-                        "control: mode-6 authIP from %s",
-                        ntoa(&rbufp->recv_srcadr));
+                res_authokay = TRUE;
+                /* First 4 octets of digest after keyid. */
+                memcpy(&mac_tag, (char*)pkid + sizeof(keyid_t),
+                       sizeof(mac_tag));
+                DPRINTF(3, ("authenticated okay\n"));
             }
-            DPRINTF(3, ("invalid keyid %08x\n",
-                        ntohl(*pkid)));
-        }
-        else if (authdecrypt(res_keyid, (u_int32*)pkt,
-                             rbufp->recv_length - maclen,
-                             maclen))
-        {
-            res_authokay = TRUE;
-            /* First 4 octets of digest after keyid. */
-            memcpy(&mac_tag, (char*)pkid + sizeof(keyid_t),
-                   sizeof(mac_tag));
-            DPRINTF(3, ("authenticated okay\n"));
         }
         else
         {
             static u_long mode6_digest_last_log;
 
             /*
-             * N60: crypto-NAK plus sys_badauth/log parity with
-             * the authIP-fail branch (N41/N59).
+             * N60: crypto-NAK plus sys_badauth/log.
              */
             res_keyid = ntp_authip_fail_reply_keyid();
             if (ntp_authip_fail_counts_badauth())

@@ -603,40 +603,15 @@ void process_private(
         /*
          * If this guy is restricted from doing this, don't let
          * him.  If the wrong key was used, or packet doesn't
-         * have mac, return.  Also enforce key IP ACLs the same
-         * way mode 6 does via authistrustedip().
+         * have mac, return.  Key IP ACLs are checked after a
+         * verified MAC (N64).
          */
-        if (!INFO_IS_AUTH(inpkt->auth_seq) || !info_auth_keyid || (ntohl(tailinpkt->keyid) != info_auth_keyid) || !authistrustedip(info_auth_keyid, srcadr)
+        if (!INFO_IS_AUTH(inpkt->auth_seq) || !info_auth_keyid || (ntohl(tailinpkt->keyid) != info_auth_keyid)
 #ifdef OPENSSL
             || NID_md5 == auth_getkeytype(info_auth_keyid)
 #endif
         )
         {
-            /*
-             * N61: when the key matches but the IP is untrusted,
-             * count/log like mode-6 authIP (still INFO_ERR_AUTH).
-             */
-            if (INFO_IS_AUTH(inpkt->auth_seq) && info_auth_keyid &&
-                (ntohl(tailinpkt->keyid) == info_auth_keyid) &&
-                !authistrustedip(info_auth_keyid, srcadr))
-            {
-                static u_long mode7_authip_last_log;
-
-                if (ntp_authip_fail_counts_badauth())
-                {
-                    sys_badauth++;
-                }
-                if (ntp_authip_fail_log_with_source() &&
-                    ntp_authip_log_allow(current_time,
-                                        mode7_authip_last_log,
-                                        ntp_authip_log_interval()))
-                {
-                    mode7_authip_last_log = current_time;
-                    msyslog(LOG_INFO,
-                            "mode7: authIP from %s",
-                            ntoa(srcadr));
-                }
-            }
             DPRINTF(5, ("failed auth %d info_auth_keyid %u pkt keyid %u maclen %lu\n",
                         INFO_IS_AUTH(inpkt->auth_seq),
                         info_auth_keyid,
@@ -720,6 +695,31 @@ void process_private(
                         ntoa(srcadr));
             }
             DPRINTF(5, ("authdecrypt failed\n"));
+            req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
+            return;
+        }
+        /*
+         * N61/N64: authIP only after a verified MAC.
+         */
+        if (ntp_ctl_authip_after_mac() &&
+            !authistrustedip(info_auth_keyid, srcadr))
+        {
+            static u_long mode7_authip_last_log;
+
+            if (ntp_authip_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            if (ntp_authip_fail_log_with_source() &&
+                ntp_authip_log_allow(current_time,
+                                    mode7_authip_last_log,
+                                    ntp_authip_log_interval()))
+            {
+                mode7_authip_last_log = current_time;
+                msyslog(LOG_INFO,
+                        "mode7: authIP from %s",
+                        ntoa(srcadr));
+            }
             req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
             return;
         }

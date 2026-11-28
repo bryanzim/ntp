@@ -258,6 +258,16 @@ ntp_authip_log_uses_per_site_timer(void)
 }
 
 /*
+ * Control-plane (mode-6/7) authIP only after a verified MAC (N64),
+ * matching receive() AUTH_OK gating (N34/N47).
+ */
+static inline int
+ntp_ctl_authip_after_mac(void)
+{
+    return 1;
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */
