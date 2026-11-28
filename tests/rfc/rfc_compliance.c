@@ -129,6 +129,8 @@ test_mobilize_keyid_ip_check(void)
                     ntp_mobilize_authip_counts_badauth());
     expect_true("NEWPASS authIP logs with source address (N51)",
                 ntp_authip_fail_log_with_source());
+    expect_true("fxmit/mobilize authIP also log with source (N55)",
+                ntp_authip_fail_log_with_source());
     expect_true("NEWPASS authIP NAK uses MODE_PASSIVE (N52)",
                 ntp_newpass_reply_mode() == MODE_PASSIVE);
     expect_true("NEWPASS reply mode is not MODE_ACTIVE",

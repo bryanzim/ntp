@@ -1495,6 +1495,12 @@ void receive(
                     {
                         sys_badauth++;
                     }
+                    if (ntp_authip_fail_log_with_source())
+                    {
+                        msyslog(LOG_INFO,
+                                "receive: AM_FXMIT authIP from %s",
+                                ntoa(&rbufp->recv_srcadr));
+                    }
                     sys_restricted++;
                     return;
                 }
@@ -1600,6 +1606,12 @@ void receive(
                 {
                     sys_badauth++;
                 }
+                if (ntp_authip_fail_log_with_source())
+                {
+                    msyslog(LOG_INFO,
+                            "receive: AM_FXMIT mcast authIP from %s",
+                            ntoa(&rbufp->recv_srcadr));
+                }
                 sys_restricted++;
                 return;
             }
@@ -1685,6 +1697,12 @@ void receive(
             if (ntp_authip_fail_counts_badauth())
             {
                 sys_badauth++;
+            }
+            if (ntp_authip_fail_log_with_source())
+            {
+                msyslog(LOG_INFO,
+                        "receive: AM_MANYCAST authIP from %s",
+                        ntoa(&rbufp->recv_srcadr));
             }
             sys_restricted++;
             return;
@@ -1812,6 +1830,12 @@ void receive(
             if (ntp_authip_fail_counts_badauth())
             {
                 sys_badauth++;
+            }
+            if (ntp_authip_fail_log_with_source())
+            {
+                msyslog(LOG_INFO,
+                        "receive: AM_NEWBCL authIP from %s",
+                        ntoa(&rbufp->recv_srcadr));
             }
             sys_restricted++;
             return;
