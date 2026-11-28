@@ -68,6 +68,19 @@ test_rfc8633_kod_poll_clamp(void)
 }
 
 static void
+test_mobilize_keyid_ip_check(void)
+{
+    expect_true("keyid 0 skips IP check",
+                !ntp_mobilize_keyid_needs_ip_check(0));
+    expect_true("symmetric keyid needs IP check (N32)",
+                ntp_mobilize_keyid_needs_ip_check(1));
+    expect_true("NTP_MAXKEY needs IP check",
+                ntp_mobilize_keyid_needs_ip_check(NTP_MAXKEY));
+    expect_true("Autokey keyid skips IP check",
+                !ntp_mobilize_keyid_needs_ip_check(NTP_MAXKEY + 1));
+}
+
+static void
 test_rfc8633_default_restrict_bits(void)
 {
     const u_short want = (RES_NOMODIFY | RES_NOTRAP | RES_NOPEER | RES_NOQUERY);
@@ -802,6 +815,7 @@ int main(void)
 {
     printf("RFC compliance checks\n");
     test_rfc8633_kod_poll_clamp();
+    test_mobilize_keyid_ip_check();
     test_rfc8633_default_restrict_bits();
     test_rfc8633_bcp_default_omits_limited_kod();
     test_rfc8633_min_sources();

@@ -76,6 +76,17 @@ ntp_rate_kod_minpoll(
 }
 
 /*
+ * Symmetric-key request: refuse to mobilize or answer with a key the
+ * source IP is not trusted for (N32). keyid 0 / Autokey skip.
+ */
+static inline int
+ntp_mobilize_keyid_needs_ip_check(
+    keyid_t keyid)
+{
+    return ((keyid != 0) && (keyid <= NTP_MAXKEY));
+}
+
+/*
  * draft-ietf-ntp-data-minimization: Precision SHOULD be 0x20.
  */
 #ifndef NTP_CLIENT_PRECISION_MINIMIZED

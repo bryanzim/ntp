@@ -1476,6 +1476,14 @@ void receive(
             if (AUTH(restrict_mask & RES_DONTTRUST,
                      is_authentic))
             {
+                /* N32: do not MAC-sign for an untrusted IP. */
+                if (ntp_mobilize_keyid_needs_ip_check(skeyid) &&
+                    !authistrustedip(skeyid, &rbufp->recv_srcadr))
+                {
+                    DPRINTF(2, ("receive: AM_FXMIT drop: authIP\n"));
+                    sys_restricted++;
+                    return;
+                }
                 /* Bug 3596: Do we want to fuzz the reftime? */
                 fast_xmit(rbufp, MODE_SERVER, skeyid,
                           restrict_mask);
@@ -1640,6 +1648,13 @@ void receive(
             DPRINTF(2, ("receive: AM_MANYCAST drop: unsync/stratum\n"));
             sys_declined++;
             return; /* no help */
+        }
+        if (ntp_mobilize_keyid_needs_ip_check(skeyid) &&
+            !authistrustedip(skeyid, &rbufp->recv_srcadr))
+        {
+            DPRINTF(2, ("receive: AM_MANYCAST drop: authIP\n"));
+            sys_restricted++;
+            return;
         }
         cast_flags = MDF_UCAST;
         if (MDF_POOL & peer2->cast_flags)
@@ -1934,6 +1949,13 @@ void receive(
          * Mobilize a symmetric passive association, if we won't
          * exceed the ippeerlimit.
          */
+        if (ntp_mobilize_keyid_needs_ip_check(skeyid) &&
+            !authistrustedip(skeyid, &rbufp->recv_srcadr))
+        {
+            DPRINTF(2, ("receive: AM_NEWPASS drop: authIP\n"));
+            sys_restricted++;
+            return;
+        }
         if ((peer = newpeer(&rbufp->recv_srcadr, NULL, rbufp->dstadr,
                             r4a.ippeerlimit, MODE_PASSIVE, hisversion,
                             pkt->ppoll, NTP_MAXDPOLL, 0, MDF_UCAST, 0,
@@ -2496,21 +2518,7 @@ void receive(
     }
 
     /*
-     * AUTH succeeded: now invalidate expected org so a replay fails
-     * TEST2. Keep xmt_local for process_packet offset math (N26).
-     */
-    if (basic_org_accepted)
-    {
-        L_CLR(&peer->aorg);
-        if (peer->flags & FLAG_LOOPNONCE)
-        {
-            L_CLR(&peer->nonce);
-            peer->flags &= ~FLAG_LOOPNONCE;
-        }
-    }
-
-    /*
-     * Trusted-IP check before state/ppoll commit (N26).
+     * Trusted-IP check before org invalidate and state commit (N26/N32).
      */
     switch (hismode)
     {
@@ -2529,6 +2537,20 @@ void receive(
         break;
     default:
         break;
+    }
+
+    /*
+     * AUTH and authIP succeeded: invalidate expected org so a replay
+     * fails TEST2. Keep xmt_local for process_packet offset math.
+     */
+    if (basic_org_accepted)
+    {
+        L_CLR(&peer->aorg);
+        if (peer->flags & FLAG_LOOPNONCE)
+        {
+            L_CLR(&peer->nonce);
+            peer->flags &= ~FLAG_LOOPNONCE;
+        }
     }
 
     /*
