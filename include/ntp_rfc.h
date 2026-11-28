@@ -138,6 +138,27 @@ ntp_md5_mac_allowed(void)
     return (NTP_REJECT_MD5 == 0);
 }
 
+/*
+ * Minimum symmetric-key material length (octets). AES-128-CMAC requires
+ * 16; apply the same floor to other MAC types for key strength.
+ */
+#ifndef NTP_MAC_MIN_KEY_OCTETS
+#define NTP_MAC_MIN_KEY_OCTETS 16U
+#endif
+
+static inline int
+ntp_mac_keylen_ok(
+    size_t key_octets)
+{
+    return (key_octets >= NTP_MAC_MIN_KEY_OCTETS);
+}
+
+/*
+ * Allow-list for symmetric MAC key types (RFC 8573). Implemented in
+ * libntp/authreadkeys.c so OpenSSL NID tables stay in one place.
+ */
+int ntp_mac_keytype_allowed(int keytype);
+
 /* RFC 7822 §7.5: every extension field is at least 16 octets. */
 #ifndef NTP_MIN_EF_LEN
 #define NTP_MIN_EF_LEN 16U

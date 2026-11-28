@@ -21,14 +21,12 @@
 
 /* Forwards */
 static char* nexttok(char**);
-static int ntp_mac_keytype_allowed(int keytype);
 
 /*
  * Allow-list for symmetric MAC key types (RFC 8573). Reject obsolete
  * digests (MD2/MD4/MDC2/RIPEMD, etc.) that OpenSSL may still expose.
  */
-static int
-ntp_mac_keytype_allowed(
+int ntp_mac_keytype_allowed(
     int keytype)
 {
 #ifdef OPENSSL

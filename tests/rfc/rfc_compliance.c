@@ -14,8 +14,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Required by libntp msyslog */
+/* Required by libntp msyslog / authkeys */
 const char* progname = "test-rfc-compliance";
+u_long current_time;
 
 static int failures;
 
@@ -125,6 +126,12 @@ test_rfc8573_cmac_preferred_when_enabled(void)
                 !ntp_md5_mac_allowed());
     expect_true("AES-128-CMAC keys require 128 bits (S5)",
                 AES_128_KEY_SIZE == 16);
+    expect_true("CMAC keytype allowed",
+                ntp_mac_keytype_allowed(NID_cmac));
+    expect_true("SHA256 keytype allowed",
+                ntp_mac_keytype_allowed(NID_sha256));
+    expect_true("MD5 keytype disallowed when rejecting",
+                !ntp_mac_keytype_allowed(NID_md5));
 #else
     expect_true("ntp_preferred_mac_nid falls back to NID_md5",
                 ntp_preferred_mac_nid() == NID_md5);

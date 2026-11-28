@@ -313,12 +313,10 @@ int auth_init(
                        act->key_id, act->typen);
                 goodline = 0; /* it's bad */
             }
-            else if ((NID_md5 == act->typei) &&
-                     !ntp_md5_mac_allowed())
+            else if (!ntp_mac_keytype_allowed(act->typei))
             {
-                /* RFC 8573: match ntpd authreadkeys MD5 policy. */
-                printf("%s: line %d: key %d MD5 rejected per RFC 8573 - ignoring\n",
-                       keyfile, line_cnt, act->key_id);
+                printf("%s: line %d: key %d type %s disallowed - ignoring\n",
+                       keyfile, line_cnt, act->key_id, act->typen);
                 goodline = 0;
             }
         }

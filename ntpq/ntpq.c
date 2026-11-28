@@ -49,6 +49,7 @@
 #endif
 #endif
 #include "ntp_libopts.h"
+#include "ntp_rfc.h"
 
 #include <ssl_applink.c>
 
@@ -3004,6 +3005,12 @@ keytype(
 #else
                     "Only \"md5\" is available.\n");
 #endif
+        return;
+    }
+    if (!ntp_mac_keytype_allowed(key_type))
+    {
+        fprintf(fp, "keytype %s is disallowed (RFC 8573 allow-list)\n",
+                digest_name);
         return;
     }
 
