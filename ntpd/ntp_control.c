@@ -72,6 +72,7 @@ struct ctl_auth_replay_entry
 static struct ctl_auth_replay_entry ctl_auth_replay[CTL_AUTH_REPLAY_SLOTS];
 
 static int ctl_auth_replay_seen(keyid_t, u_short, u_int32);
+static void mode6_fmt_log(sockaddr_u*, const char*);
 
 /*
  * Request processing routines
@@ -929,6 +930,30 @@ ctl_auth_replay_seen(
 
 
 /*
+ * N81: rate-limited INFO for mode-6 framing drops (N76 parity).
+ */
+static void
+mode6_fmt_log(
+    sockaddr_u* srcadr,
+    const char* why)
+{
+    static u_long mode6_fmt_last_log;
+
+    if (!ntp_mode6_fmt_log_info())
+    {
+        return;
+    }
+    if (!ntp_authip_log_allow(current_time, mode6_fmt_last_log,
+                              ntp_authip_log_interval()))
+    {
+        return;
+    }
+    mode6_fmt_last_log = current_time;
+    msyslog(LOG_INFO, "control: mode-6 %s from %s", why, ntoa(srcadr));
+}
+
+
+/*
  * ctl_error - send an error response for the current request
  */
 static void
@@ -1310,6 +1335,7 @@ void process_control(
         {
             sys_badlength++;
         }
+        mode6_fmt_log(rmt_addr, "short packet");
         return;
     }
 
@@ -1339,6 +1365,7 @@ void process_control(
         {
             sys_badlength++;
         }
+        mode6_fmt_log(rmt_addr, "invalid format");
         return;
     }
 
@@ -1352,6 +1379,7 @@ void process_control(
         {
             sys_badlength++;
         }
+        mode6_fmt_log(rmt_addr, "bad version");
         return;
     }
 
@@ -1398,6 +1426,7 @@ void process_control(
         {
             sys_badlength++;
         }
+        mode6_fmt_log(rmt_addr, "data too short");
         return;
     }
 
