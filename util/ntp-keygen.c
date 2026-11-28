@@ -990,7 +990,11 @@ int gen_md5(
      */
     for (i = 1; i <= MD5KEYS; ++i)
     {
-        RAND_bytes(keystr, 16);
+        if (1 != RAND_bytes(keystr, 16))
+        {
+            fprintf(stderr, "RAND_bytes failed generating AES128CMAC key\n");
+            exit(-1);
+        }
         for (j = 0; j < 16; ++j)
         {
             hexstr[2U * j] = hex[keystr[j] >> 4];
@@ -1043,7 +1047,11 @@ int gen_md5(
 #ifdef OPENSSL
     for (i = 1; i <= MD5KEYS; ++i)
     {
-        RAND_bytes(keystr, 20);
+        if (1 != RAND_bytes(keystr, 20))
+        {
+            fprintf(stderr, "RAND_bytes failed generating SHA1 key\n");
+            exit(-1);
+        }
         for (j = 0; j < MD5SIZE; ++j)
         {
             hexstr[2U * j] = hex[keystr[j] >> 4];
@@ -2541,7 +2549,13 @@ genDsaParams(
     {
         BN_GENCB_set_old(gcb, cb, what);
     }
-    RAND_bytes(seed, sizeof(seed));
+    if (1 != RAND_bytes(seed, sizeof(seed)))
+    {
+        fprintf(stderr, "RAND_bytes failed generating DSA seed\n");
+        BN_GENCB_free(gcb);
+        DSA_free(dsa);
+        return NULL;
+    }
     if (!(dsa && gcb && DSA_generate_parameters_ex(dsa, bits, seed, sizeof(seed), NULL, NULL, gcb)))
     {
         DSA_free(dsa);
@@ -2573,7 +2587,8 @@ FILE* fheader(
     snprintf(filename, sizeof(filename), "ntpkey_%s_%s.%u", file,
              owner, fstamp);
 #ifdef HAVE_UMASK
-    orig_umask = umask(S_IWGRP | S_IRWXO);
+    /* RFC 8633 §4.1: key file readable only by the NTP process owner. */
+    orig_umask = umask(S_IRWXG | S_IRWXO);
     str = fopen(filename, "w");
     (void)umask(orig_umask);
 #else
