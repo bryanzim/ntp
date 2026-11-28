@@ -54,13 +54,20 @@ static void
 test_rfc8633_default_restrict_bits(void)
 {
     const u_short want = (RES_NOMODIFY | RES_NOTRAP | RES_NOPEER | RES_NOQUERY);
+    const u_short src = (RES_NOMODIFY | RES_NOTRAP | RES_NOQUERY);
 
-    expect_true("RES_BCP_DEFAULT matches RFC 8633 A.1",
+    expect_true("RES_BCP_DEFAULT matches RFC 8633 A.2",
                 RES_BCP_DEFAULT == want);
     expect_true("BCP default denies mode 6 query",
                 (RES_BCP_DEFAULT & RES_NOQUERY) != 0);
     expect_true("BCP default denies peer create",
                 (RES_BCP_DEFAULT & RES_NOPEER) != 0);
+    expect_true("RES_BCP_SOURCE matches RFC 8633 A.2",
+                RES_BCP_SOURCE == src);
+    expect_true("BCP source allows peer create",
+                (RES_BCP_SOURCE & RES_NOPEER) == 0);
+    expect_true("BCP source denies mode 6 query",
+                (RES_BCP_SOURCE & RES_NOQUERY) != 0);
 }
 
 static void

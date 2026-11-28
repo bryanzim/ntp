@@ -911,9 +911,13 @@ struct r4addr_tag
                       RES_MSSNTP | RES_FLAKE |      \
                       RES_NOMRULIST | RES_SRVRSPFUZ)
 
-/* RFC 8633 Appendix A.1 default restrict example */
+/* RFC 8633 Appendix A.2 default restrict example */
 #define RES_BCP_DEFAULT \
     (RES_NOMODIFY | RES_NOTRAP | RES_NOPEER | RES_NOQUERY)
+
+/* RFC 8633 Appendix A.2 "restrict source" template (no nopeer) */
+#define RES_BCP_SOURCE \
+    (RES_NOMODIFY | RES_NOTRAP | RES_NOQUERY)
 
 /* RFC 8633 §3.2 recommended minimum diverse sources */
 #define NTP_BCP_MIN_SOURCES 4

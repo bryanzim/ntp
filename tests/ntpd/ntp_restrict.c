@@ -64,13 +64,27 @@ void tearDown(void)
 extern void test_DefaultRestrictionsMatchBcp8633(void);
 void test_DefaultRestrictionsMatchBcp8633(void)
 {
-    /* RFC 8633 Appendix A.1 default access bits */
+    /* RFC 8633 Appendix A.2 default access bits */
     TEST_ASSERT_EQUAL(RES_BCP_DEFAULT, restrictlist4->rflags);
     TEST_ASSERT_EQUAL(RES_BCP_DEFAULT, restrictlist6->rflags);
     TEST_ASSERT_EQUAL(0, restrictlist4->mflags);
     TEST_ASSERT_EQUAL(0, restrictlist6->mflags);
     TEST_ASSERT_EQUAL(0, restrictlist4->u.v4.addr);
     TEST_ASSERT_EQUAL(0, restrictlist4->u.v4.mask);
+}
+
+
+extern void test_DefaultRestrictSourceTemplate(void);
+void test_DefaultRestrictSourceTemplate(void)
+{
+    sockaddr_u sockaddr = create_sockaddr_u(AF_INET,
+                                            123, "203.0.113.10");
+    r4addr r4a;
+
+    /* RFC 8633 A.2: restrict source installs host bits for peers */
+    restrict_source(&sockaddr, FALSE, 0);
+    restrictions(&sockaddr, &r4a);
+    TEST_ASSERT_EQUAL(RES_BCP_SOURCE, r4a.rflags);
 }
 
 

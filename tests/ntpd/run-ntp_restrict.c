@@ -32,6 +32,7 @@
 extern void setUp(void);
 extern void tearDown(void);
 extern void test_DefaultRestrictionsMatchBcp8633(void);
+extern void test_DefaultRestrictSourceTemplate(void);
 extern void test_ReturnsCorrectDefaultRestrictions(void);
 extern void test_HackingDefaultRestriction(void);
 extern void test_CantRemoveDefaultEntry(void);
@@ -68,7 +69,8 @@ int main(int argc, char* argv[])
     suite_setup();
     UnityBegin("ntp_restrict.c");
     RUN_TEST(test_DefaultRestrictionsMatchBcp8633, 63);
-    RUN_TEST(test_ReturnsCorrectDefaultRestrictions, 79);
+    RUN_TEST(test_DefaultRestrictSourceTemplate, 76);
+    RUN_TEST(test_ReturnsCorrectDefaultRestrictions, 93);
     RUN_TEST(test_HackingDefaultRestriction, 103);
     RUN_TEST(test_CantRemoveDefaultEntry, 129);
     RUN_TEST(test_AddingNewRestriction, 143);
