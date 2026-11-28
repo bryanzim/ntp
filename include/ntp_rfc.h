@@ -268,6 +268,38 @@ ntp_ctl_authip_after_mac(void)
 }
 
 /*
+ * Mode-7 authenticated request replay cache (N65), sized like mode-6.
+ * Keyed on (keyid, tstamp, mac_tag) — mode-7 has no sequence field.
+ */
+#ifndef PRIV_AUTH_REPLAY_SLOTS
+#define PRIV_AUTH_REPLAY_SLOTS 64
+#endif
+#ifndef PRIV_AUTH_REPLAY_TTL
+#define PRIV_AUTH_REPLAY_TTL 300 /* seconds */
+#endif
+
+static inline int
+ntp_mode7_replay_ttl(void)
+{
+    return PRIV_AUTH_REPLAY_TTL;
+}
+
+static inline int
+ntp_mode7_replay_slots(void)
+{
+    return PRIV_AUTH_REPLAY_SLOTS;
+}
+
+/*
+ * Count/log mode-7 pre-MAC auth failures (key mismatch, skew) (N66).
+ */
+static inline int
+ntp_mode7_premac_fail_counts_badauth(void)
+{
+    return 1;
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */

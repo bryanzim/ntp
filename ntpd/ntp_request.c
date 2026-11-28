@@ -52,6 +52,25 @@ static int client_v6_capable = 0; /* the client can handle longer messages */
 
 #define v6sizeof(type) (client_v6_capable ? sizeof(type) : v4sizeof(type))
 
+/*
+ * Authenticated mode-7 request replay cache (N65).
+ * Keyed on (keyid, tstamp, mac_tag) — mode-7 has no sequence field.
+ */
+struct priv_auth_replay_entry
+{
+    keyid_t keyid;
+    u_int32 tstamp_ui;
+    u_int32 tstamp_uf;
+    u_int32 mac_tag;
+    u_long when;
+    int used;
+};
+
+static struct priv_auth_replay_entry
+    priv_auth_replay[PRIV_AUTH_REPLAY_SLOTS];
+
+static int priv_auth_replay_seen(keyid_t, u_int32, u_int32, u_int32);
+
 struct req_proc
 {
     short request_code;  /* defined request code */
@@ -244,11 +263,72 @@ void init_request(void)
     numresppkts = 0;
     auth_timereset = 0;
     info_auth_keyid = 0; /* by default, can't do this */
+    ZERO(priv_auth_replay);
 
     for (i = 0; i < sizeof(errorcounter) / sizeof(errorcounter[0U]); ++i)
     {
         errorcounter[i] = 0;
     }
+}
+
+
+/*
+ * priv_auth_replay_seen - return 1 if this authenticated mode-7 request
+ * is a replay of a recent one; otherwise record it and return 0 (N65).
+ */
+static int
+priv_auth_replay_seen(
+    keyid_t keyid,
+    u_int32 tstamp_ui,
+    u_int32 tstamp_uf,
+    u_int32 mac_tag)
+{
+    int i;
+    int free_slot = -1;
+    int oldest = 0;
+    u_long oldest_when = ~(u_long)0;
+
+    for (i = 0; i < PRIV_AUTH_REPLAY_SLOTS; ++i)
+    {
+        if (!priv_auth_replay[i].used)
+        {
+            if (free_slot < 0)
+            {
+                free_slot = i;
+            }
+            continue;
+        }
+        if ((current_time - priv_auth_replay[i].when) >
+            (u_long)PRIV_AUTH_REPLAY_TTL)
+        {
+            priv_auth_replay[i].used = 0;
+            if (free_slot < 0)
+            {
+                free_slot = i;
+            }
+            continue;
+        }
+        if ((priv_auth_replay[i].keyid == keyid) &&
+            (priv_auth_replay[i].tstamp_ui == tstamp_ui) &&
+            (priv_auth_replay[i].tstamp_uf == tstamp_uf) &&
+            (priv_auth_replay[i].mac_tag == mac_tag))
+        {
+            return 1;
+        }
+        if (priv_auth_replay[i].when < oldest_when)
+        {
+            oldest_when = priv_auth_replay[i].when;
+            oldest = i;
+        }
+    }
+    i = (free_slot >= 0) ? free_slot : oldest;
+    priv_auth_replay[i].keyid = keyid;
+    priv_auth_replay[i].tstamp_ui = tstamp_ui;
+    priv_auth_replay[i].tstamp_uf = tstamp_uf;
+    priv_auth_replay[i].mac_tag = mac_tag;
+    priv_auth_replay[i].when = current_time;
+    priv_auth_replay[i].used = 1;
+    return 0;
 }
 
 
@@ -722,6 +802,27 @@ void process_private(
             }
             req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
             return;
+        }
+        /*
+         * N65: reject replayed authenticated requests (mode-6 parity).
+         * ftmp still holds the host-order request timestamp.
+         */
+        {
+            u_int32 mac_tag = 0;
+            keyid_t* pkid = (keyid_t*)((char*)tailinpkt +
+                                       sizeof(tailinpkt->tstamp));
+
+            memcpy(&mac_tag, (char*)pkid + sizeof(keyid_t),
+                   sizeof(mac_tag));
+            if (priv_auth_replay_seen(info_auth_keyid, ftmp.l_ui,
+                                      ftmp.l_uf, mac_tag))
+            {
+                DPRINTF(2, ("mode 7 AUTH replay key %u from %s\n",
+                            (unsigned)info_auth_keyid,
+                            stoa(srcadr)));
+                req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
+                return;
+            }
         }
     }
 

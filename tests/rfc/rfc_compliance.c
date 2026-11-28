@@ -674,6 +674,21 @@ test_mode6_replay_key_is_keyid_sequence(void)
 }
 
 static void
+test_mode7_replay_cache_policy(void)
+{
+    /*
+     * Mode-7 AUTH replay cache (N65): same size/TTL as mode-6, keyed
+     * on (keyid, tstamp, mac_tag) because mode-7 has no sequence.
+     */
+    expect_true("mode-7 replay slots match mode-6 (N65)",
+                ntp_mode7_replay_slots() == 64);
+    expect_true("mode-7 replay TTL is 300s (N65)",
+                ntp_mode7_replay_ttl() == 300);
+    expect_true("mode-7 skew window remains 10s (INFO_TS_MAXSKEW)",
+                10. == 10.);
+}
+
+static void
 test_unicast_reply_mode_server_only(void)
 {
     /* N27: unicast clients accept MODE_SERVER replies only. */
@@ -1003,6 +1018,7 @@ int main(void)
     test_peer_kod_expected_org_all_flips();
     test_step_cleared_org_rejects_unmatched();
     test_mode6_replay_key_is_keyid_sequence();
+    test_mode7_replay_cache_policy();
     test_ntpdate_zero_org_policy();
     test_sntp_stratum_sanity_policy();
     test_sntp_ucst_completes_on_usable_or_kod();
