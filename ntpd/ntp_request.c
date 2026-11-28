@@ -748,11 +748,11 @@ void process_private(
             static u_long mode7_badlen_last_log;
 
             /*
-             * N68: rate-limit and count; do not flood LOG_ERR.
+             * N68/N72: rate-limit log; length errors are badlength.
              */
-            if (ntp_mode7_badlen_counts_badauth())
+            if (ntp_mode7_badlen_counts_badlength())
             {
-                sys_badauth++;
+                sys_badlength++;
             }
             if (ntp_authip_fail_log_with_source() &&
                 ntp_authip_log_allow(current_time, mode7_badlen_last_log,

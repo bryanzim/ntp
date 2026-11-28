@@ -300,11 +300,17 @@ ntp_mode7_premac_fail_counts_badauth(void)
 }
 
 /*
- * Mode-7 bad packet length: count as badauth and rate-limit the
- * source log (N68). Prefer INFO over ERR to reduce noise.
+ * Mode-7 over-long packets: rate-limit the source log (N68). Prefer
+ * INFO over ERR to reduce noise. Count as badlength (N72), not badauth.
  */
 static inline int
 ntp_mode7_badlen_counts_badauth(void)
+{
+    return 0;
+}
+
+static inline int
+ntp_mode7_badlen_counts_badlength(void)
 {
     return 1;
 }
