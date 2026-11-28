@@ -133,6 +133,9 @@ test_mobilize_keyid_ip_check(void)
                 ntp_newpass_reply_mode() == MODE_PASSIVE);
     expect_true("NEWPASS reply mode is not MODE_ACTIVE",
                 ntp_newpass_reply_mode() != MODE_ACTIVE);
+    expect_true("KB875424 path uses same AUTH_OK authIP gate (N53)",
+                ntp_fxmit_needs_authip_check(42, 1) &&
+                    !ntp_fxmit_needs_authip_check(42, 0));
 }
 
 static void

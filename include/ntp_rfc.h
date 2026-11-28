@@ -171,13 +171,32 @@ ntp_authip_fail_counts_badauth(void)
 }
 
 /*
+ * Symmetric crypto-NAK reply mode (N52/N54). RFC 5905 Fig. 1:
+ * ACTIVE solicitation → PASSIVE; PASSIVE → ACTIVE.
+ */
+static inline u_char
+ntp_sym_nak_reply_mode(
+    u_char hismode)
+{
+    if (hismode == MODE_ACTIVE)
+    {
+        return MODE_PASSIVE;
+    }
+    if (hismode == MODE_PASSIVE)
+    {
+        return MODE_ACTIVE;
+    }
+    return MODE_ACTIVE;
+}
+
+/*
  * NEWPASS reply mode for crypto-NAK / error replies (N52).
  * RFC 5905 Fig. 1: ACTIVE solicitation → PASSIVE reply.
  */
 static inline u_char
 ntp_newpass_reply_mode(void)
 {
-    return MODE_PASSIVE;
+    return ntp_sym_nak_reply_mode(MODE_ACTIVE);
 }
 
 /*

@@ -1924,14 +1924,35 @@ void receive(
             if (AUTH(restrict_mask & RES_DONTTRUST,
                      is_authentic))
             {
-                fast_xmit(rbufp, MODE_PASSIVE, skeyid,
+                /* N53: authIP before signed KB875424 reply. */
+                if (ntp_fxmit_needs_authip_check(skeyid,
+                                                 (is_authentic == AUTH_OK)) &&
+                    !authistrustedip(skeyid, &rbufp->recv_srcadr))
+                {
+                    fast_xmit(rbufp, ntp_newpass_reply_mode(),
+                              ntp_authip_fail_reply_keyid(),
+                              restrict_mask);
+                    if (ntp_authip_fail_counts_badauth())
+                    {
+                        sys_badauth++;
+                    }
+                    if (ntp_authip_fail_log_with_source())
+                    {
+                        msyslog(LOG_INFO,
+                                "receive: AM_NEWPASS KB875424 authIP from %s",
+                                ntoa(&rbufp->recv_srcadr));
+                    }
+                    sys_restricted++;
+                    return;
+                }
+                fast_xmit(rbufp, ntp_newpass_reply_mode(), skeyid,
                           restrict_mask);
                 return; /* hooray */
             }
             /* HMS: Why is this next set of lines a feature? */
             if (is_authentic == AUTH_ERROR)
             {
-                fast_xmit(rbufp, MODE_PASSIVE, 0,
+                fast_xmit(rbufp, ntp_newpass_reply_mode(), 0,
                           restrict_mask);
                 sys_restricted++;
                 return;
