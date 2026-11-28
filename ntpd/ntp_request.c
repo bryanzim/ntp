@@ -757,6 +757,8 @@ void process_private(
         }
         if (!mod_okay || !authhavekey(info_auth_keyid))
         {
+            static u_long mode7_nokey_last_log;
+
             DPRINTF(5, ("failed auth mod_okay %d\n",
                         mod_okay));
 #ifdef DEBUG
@@ -767,6 +769,26 @@ void process_private(
             if (!mod_okay)
             {
                 sys_restricted++;
+            }
+            /*
+             * N69: missing key is an auth failure; count/log it.
+             * Keep restricted for !mod_okay (access policy).
+             */
+            if (!authhavekey(info_auth_keyid) &&
+                ntp_mode7_nokey_counts_badauth())
+            {
+                sys_badauth++;
+                if (ntp_authip_fail_log_with_source() &&
+                    ntp_authip_log_allow(current_time,
+                                        mode7_nokey_last_log,
+                                        ntp_authip_log_interval()))
+                {
+                    mode7_nokey_last_log = current_time;
+                    msyslog(LOG_INFO,
+                            "mode7: no key %u from %s",
+                            (unsigned)info_auth_keyid,
+                            ntoa(srcadr));
+                }
             }
             req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
             return;
