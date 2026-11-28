@@ -11,6 +11,7 @@
 #include "crypto.h"
 
 #include "isc/string.h"
+#include "ntp_rfc.h"
 
 #include <ctype.h>
 
@@ -311,6 +312,14 @@ int auth_init(
                        keyfile, line_cnt,
                        act->key_id, act->typen);
                 goodline = 0; /* it's bad */
+            }
+            else if ((NID_md5 == act->typei) &&
+                     !ntp_md5_mac_allowed())
+            {
+                /* RFC 8573: match ntpd authreadkeys MD5 policy. */
+                printf("%s: line %d: key %d MD5 rejected per RFC 8573 - ignoring\n",
+                       keyfile, line_cnt, act->key_id);
+                goodline = 0;
             }
         }
         if (goodline)

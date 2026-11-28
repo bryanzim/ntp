@@ -121,6 +121,8 @@ test_rfc8573_cmac_preferred_when_enabled(void)
      */
     expect_true("management tools prefer same MAC as ntp_preferred_mac_nid",
                 ntp_preferred_mac_nid() == NID_cmac);
+    expect_true("sntp shares ntp_md5_mac_allowed reject policy",
+                !ntp_md5_mac_allowed());
 #else
     expect_true("ntp_preferred_mac_nid falls back to NID_md5",
                 ntp_preferred_mac_nid() == NID_md5);

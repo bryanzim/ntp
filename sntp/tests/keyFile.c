@@ -2,6 +2,7 @@
 
 #include "crypto.h"
 #include "fileHandlingTest.h"
+#include "ntp_rfc.h"
 #include "ntp_stdlib.h"
 #include "ntp_types.h"
 #include "unity.h"
@@ -84,6 +85,13 @@ void test_ReadASCIIKeys(void)
     const char* path = CreatePath("key-test-ascii", INPUT_DIR);
 
     TEST_ASSERT_NOT_NULL(path);
+    if (!ntp_md5_mac_allowed())
+    {
+        TEST_ASSERT_EQUAL(0, auth_init(path, &keys));
+        TEST_ASSERT_NULL(keys);
+        DestroyPath(path);
+        return;
+    }
     TEST_ASSERT_EQUAL(2, auth_init(path, &keys));
     TEST_ASSERT_NOT_NULL(keys);
 
@@ -109,6 +117,13 @@ void test_ReadHexKeys(void)
     char data2[13U];
 
     TEST_ASSERT_NOT_NULL(path);
+    if (!ntp_md5_mac_allowed())
+    {
+        TEST_ASSERT_EQUAL(0, auth_init(path, &keys));
+        TEST_ASSERT_NULL(keys);
+        DestroyPath(path);
+        return;
+    }
     TEST_ASSERT_EQUAL(3, auth_init(path, &keys));
     TEST_ASSERT_NOT_NULL(keys);
     DestroyPath(path);
@@ -142,6 +157,13 @@ void test_ReadKeyFileWithComments(void)
     char data[15U];
 
     TEST_ASSERT_NOT_NULL(path);
+    if (!ntp_md5_mac_allowed())
+    {
+        TEST_ASSERT_EQUAL(0, auth_init(path, &keys));
+        TEST_ASSERT_NULL(keys);
+        DestroyPath(path);
+        return;
+    }
     TEST_ASSERT_EQUAL(2, auth_init(path, &keys));
     TEST_ASSERT_NOT_NULL(keys);
     DestroyPath(path);
@@ -167,6 +189,13 @@ void test_ReadKeyFileWithInvalidHex(void)
     char data[15U];
 
     TEST_ASSERT_NOT_NULL(path);
+    if (!ntp_md5_mac_allowed())
+    {
+        TEST_ASSERT_EQUAL(0, auth_init(path, &keys));
+        TEST_ASSERT_NULL(keys);
+        DestroyPath(path);
+        return;
+    }
     TEST_ASSERT_EQUAL(1, auth_init(path, &keys));
     TEST_ASSERT_NOT_NULL(keys);
     DestroyPath(path);
