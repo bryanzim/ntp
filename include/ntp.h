@@ -365,6 +365,7 @@ struct peer
     l_fp borg;                       /* alternate origin timestamp */
     l_fp bxmt;                       /* most recent broadcast transmit timestamp */
     l_fp nonce;                      /* Value of nonce we sent as the xmt stamp */
+    l_fp xmt_local;                  /* local T1 when wire xmt is a nonce */
     double offset;                   /* peer clock offset */
     double delay;                    /* peer roundtrip delay */
     double jitter;                   /* peer jitter (squares) */
@@ -473,6 +474,21 @@ struct peer
 #endif
 #define FLAG_TSTAMP_PPS 0x10000 /* PPS source provides absolute timestamp */
 #define FLAG_LOOPNONCE 0x20000  /* Use a nonce for the loopback test */
+
+/*
+ * Expected originate timestamp echoed by the server: wire nonce when
+ * FLAG_LOOPNONCE is set, otherwise aorg (classic basic mode).
+ */
+static inline const l_fp*
+peer_expected_org(
+    const struct peer* peer)
+{
+    if (peer->flags & FLAG_LOOPNONCE)
+    {
+        return &peer->nonce;
+    }
+    return &peer->aorg;
+}
 #define FLAG_DISABLED 0x40000   /* peer is being torn down */
 
 /*

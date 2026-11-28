@@ -190,6 +190,33 @@ test_client_xmt_nonce(void)
                 !L_ISEQU(&n1, &n2));
 }
 
+static void
+test_peer_xmt_local_offset_t1(void)
+{
+    struct peer peer;
+    l_fp t1;
+    l_fp wire;
+
+    memset(&peer, 0, sizeof(peer));
+    t1.l_ui = 0x11111111U;
+    t1.l_uf = 0x22222222U;
+    wire.l_ui = 0xaaaaaaaaU;
+    wire.l_uf = 0xbbbbbbbbU;
+    peer.xmt_local = t1;
+    peer.aorg = t1;
+    peer.nonce = wire;
+    peer.flags = FLAG_LOOPNONCE;
+    /*
+     * receive() clears aorg after a matching reply; offset must still
+     * use xmt_local (local T1), not aorg or the wire nonce.
+     */
+    L_CLR(&peer.aorg);
+    expect_true("xmt_local survives aorg clear",
+                L_ISEQU(&peer.xmt_local, &t1));
+    expect_true("LOOPNONCE expected org is nonce not aorg",
+                L_ISEQU(peer_expected_org(&peer), &wire));
+}
+
 
 static void
 test_rfc8633_autokey_disabled_policy(void)
@@ -314,6 +341,7 @@ int main(void)
     test_rfc8573_cmac_preferred_when_enabled();
     test_client_data_minimization();
     test_client_xmt_nonce();
+    test_peer_xmt_local_offset_t1();
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();
     test_rfc5905_peer_event_deny_defined();

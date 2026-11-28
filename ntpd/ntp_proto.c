@@ -3090,7 +3090,7 @@ void process_packet(
         /*
          * Basic mode, otherwise known as the old fashioned way.
          *
-         * t1 = p_org (or peer->aorg when xmt was a CSPRNG nonce),
+         * t1 = p_org (or peer->xmt_local when xmt was a CSPRNG nonce),
          * t2 = p_rec, t3 = p_xmt, t4 = peer->dst
          */
     }
@@ -3102,8 +3102,9 @@ void process_packet(
         ci = p_rec; /* t2 - t1 */
         if (peer->flags & FLAG_LOOPNONCE)
         {
-            /* Wire xmt was a nonce; local T1 is in aorg. */
-            L_SUB(&ci, &peer->aorg);
+            /* Wire xmt was a nonce; local T1 is in xmt_local
+             * (aorg may already have been cleared in receive()). */
+            L_SUB(&ci, &peer->xmt_local);
         }
         else
         {
@@ -4681,6 +4682,7 @@ peer_xmit_basic_client_timestamps(
 
     get_systime(xmt_tx);
     peer->aorg = *xmt_tx;
+    peer->xmt_local = *xmt_tx;
     if ((MODE_CLIENT == peer->hmode) &&
         (0 == ntp_client_xmt_nonce(&nonce)))
     {
@@ -5616,6 +5618,7 @@ pool_xmit(
 
     get_systime(&xmt_tx);
     pool->aorg = xmt_tx;
+    pool->xmt_local = xmt_tx;
     /* Always use a CSPRNG nonce on the wire for pool solicits. */
     {
         l_fp nonce;
