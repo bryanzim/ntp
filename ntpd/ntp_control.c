@@ -3913,7 +3913,6 @@ read_variables(
  * write_variables - write into variables. We only allow leap bit
  * writing this way.
  */
-/*ARGSUSED*/
 static void
 write_variables(
     struct recvbuf* rbufp,
@@ -3929,6 +3928,21 @@ write_variables(
     char* tt;
 
     val = 0;
+    /*
+     * N80: RES_NOMODIFY blocks WRITEVAR like configure/saveconfig.
+     */
+    if (ntp_mode6_writevar_honors_nomodify() &&
+        (RES_NOMODIFY & restrict_mask))
+    {
+        ctl_error(CERR_PERMISSION);
+        NLOG(NLOG_SYSINFO)
+        msyslog(LOG_NOTICE,
+                "writevar from %s rejected due to nomodify restriction",
+                stoa(&rbufp->recv_srcadr));
+        sys_restricted++;
+        return;
+    }
+
     /*
      * If he's trying to write into a peer tell him no way
      */

@@ -402,6 +402,15 @@ ntp_mode7_req_ack_fmt_counts_badlength(void)
 }
 
 /*
+ * Mode-6 WRITEVAR honors RES_NOMODIFY like configure/saveconfig (N80).
+ */
+static inline int
+ntp_mode6_writevar_honors_nomodify(void)
+{
+    return 1;
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */
