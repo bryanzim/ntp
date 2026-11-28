@@ -84,6 +84,11 @@ static void
 test_rfc8633_min_sources(void)
 {
     expect_true("NTP_BCP_MIN_SOURCES is 4", NTP_BCP_MIN_SOURCES == 4);
+    expect_true("NTP_BCP_MINCLOCK is 4", NTP_BCP_MINCLOCK == 4);
+    expect_true("NTP_BCP_MINSANE is 3", NTP_BCP_MINSANE == 3);
+    expect_true("BCP minsane below BCP minclock",
+                NTP_BCP_MINSANE < NTP_BCP_MINCLOCK);
+    expect_true("BCP minsane at least 2", NTP_BCP_MINSANE >= 2);
 }
 
 static void

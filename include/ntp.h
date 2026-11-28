@@ -922,6 +922,10 @@ struct r4addr_tag
 /* RFC 8633 §3.2 recommended minimum diverse sources */
 #define NTP_BCP_MIN_SOURCES 4
 
+/* RFC 8633-style selection defaults (tos minclock 4 minsane 3) */
+#define NTP_BCP_MINCLOCK 4
+#define NTP_BCP_MINSANE 3
+
 /*
  * Match flags (mflags)
  */

@@ -1262,14 +1262,17 @@ int ntpdmain(
 
     /*
      * RFC 8633 §3.2: advise when fewer than four diverse sources are
-     * configured. Selection still uses sys_minsane (default 1).
+     * configured. Defaults are tos minclock 4 minsane 3; operators
+     * with fewer sources should lower those explicitly.
      */
     if (peer_associations < NTP_BCP_MIN_SOURCES)
     {
         msyslog(LOG_NOTICE,
                 "RFC 8633: only %d time source association(s); "
-                "prefer at least %d diverse sources",
-                peer_associations, NTP_BCP_MIN_SOURCES);
+                "prefer at least %d diverse sources "
+                "(defaults: minsane %d minclock %d)",
+                peer_associations, NTP_BCP_MIN_SOURCES,
+                sys_minsane, sys_minclock);
     }
 
     if (-1 == cur_memlock)
