@@ -1685,7 +1685,8 @@ again:
     /*
      * Get the response.  If we got a standard error, print a message
      */
-    res = getresponse(opcode, associd, rstatus, rsize, rdata, done, auth);
+    res = getresponse(opcode, associd, rstatus, rsize, rdata, done,
+                      auth || always_auth);
 
     if (res > 0)
     {
