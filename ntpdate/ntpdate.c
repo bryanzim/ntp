@@ -840,7 +840,9 @@ receive(
         return;
     }
 
-    if (((PKT_MODE(rpkt->li_vn_mode) != MODE_SERVER) && (PKT_MODE(rpkt->li_vn_mode) != MODE_PASSIVE)) || (rpkt->stratum >= STRATUM_UNSPEC))
+    /* Unicast replies must be MODE_SERVER (N27). */
+    if ((PKT_MODE(rpkt->li_vn_mode) != MODE_SERVER) ||
+        (rpkt->stratum >= STRATUM_UNSPEC))
     {
         if (debug)
         {
@@ -917,12 +919,16 @@ receive(
     }
 
     /*
-     * Kiss-o'-Death (after origin check above). RATE/DENY/RSTR all
-     * stop further queries to this server (RFC 5905 §7.4 / 8633 §5.4).
+     * Kiss-o'-Death (after origin check above). Match ntpd/sntp:
+     * MODE_SERVER, LI unsync, xmt==org==rec, refid not 'X…' (N27).
      * Unsigned RATE is accepted; DENY/RSTR require auth when enabled.
      */
     if ((LEAP_NOTINSYNC == PKT_LEAP(rpkt->li_vn_mode)) &&
-        (STRATUM_PKT_UNSPEC == rpkt->stratum))
+        (STRATUM_PKT_UNSPEC == rpkt->stratum) &&
+        (PKT_MODE(rpkt->li_vn_mode) == MODE_SERVER) &&
+        (((const char*)&rpkt->refid)[0] != 'X') &&
+        L_ISEQU(&rpkt->xmt, &rpkt->org) &&
+        L_ISEQU(&rpkt->xmt, &rpkt->rec))
     {
         if (!memcmp("RATE", &rpkt->refid, 4))
         {
@@ -968,6 +974,21 @@ receive(
     /*
      * Looks good.	Record info from the packet.
      */
+    {
+        double p_del;
+        double p_disp;
+
+        p_del = FPTOD(NTOHS_FP(rpkt->rootdelay));
+        p_disp = FPTOD(NTOHS_FP(rpkt->rootdisp));
+        if (!ntp_rootdist_acceptable(p_del, p_disp))
+        {
+            if (debug)
+            {
+                printf("receive: root distance too large\n");
+            }
+            return;
+        }
+    }
     server->leap = PKT_LEAP(rpkt->li_vn_mode);
     server->stratum = PKT_TO_STRATUM(rpkt->stratum);
     server->precision = rpkt->precision;

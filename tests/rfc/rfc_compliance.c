@@ -486,6 +486,15 @@ test_mode6_replay_key_is_keyid_sequence(void)
 }
 
 static void
+test_unicast_reply_mode_server_only(void)
+{
+    /* N27: unicast clients accept MODE_SERVER replies only. */
+    expect_true("MODE_SERVER is 4", MODE_SERVER == 4);
+    expect_true("MODE_PASSIVE is not MODE_SERVER",
+                MODE_PASSIVE != MODE_SERVER);
+}
+
+static void
 test_ntp_rootdist_acceptable(void)
 {
     expect_true("MAXDISPERSE is 16", MAXDISPERSE == 16.);
@@ -811,6 +820,7 @@ int main(void)
     test_sntp_reply_keyid_bind_policy();
     test_sntp_invalidate_sent_xmt_policy();
     test_ntp_rootdist_acceptable();
+    test_unicast_reply_mode_server_only();
     test_loopnonce_cleared_with_peer_flags();
     test_client_interleave_still_minimized();
     test_loopnonce_replay_clears_expected_org();

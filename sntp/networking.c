@@ -80,17 +80,23 @@ skip_efields(
 )
 {
 
-    u_int nlen; /* next extension length */
+    u_int nlen; /* next extension length in octets */
     while ((tail - head) > 6)
     {
+        int rem_after;
+
         nlen = ntohl(*head) & 0xffff;
-        ++head;
-        nlen = (nlen + 3) >> 2;
-        if ((nlen > (u_int)(tail - head)) || (nlen < 4))
+        rem_after = (int)((tail - head) * 4) - (int)nlen;
+        /* RFC 7822: EF lengths are multiples of 4; last EF w/o MAC ≥28 (N27). */
+        if (!ntp_ef_len_valid(nlen, rem_after == 0))
         {
             return NULL;
-        } /* Blooper! Inconsistent! */
-        head += nlen;
+        }
+        if ((nlen / 4U) > (u_int)(tail - head))
+        {
+            return NULL;
+        }
+        head += (nlen / 4U);
     }
     return head;
 }
@@ -258,9 +264,8 @@ int process_pkt(
                 func_name, PKT_VERSION(rpkt->li_vn_mode));
         return SERVER_UNUSEABLE;
     }
-    /* We want a server to sync with */
-    if ((PKT_MODE(rpkt->li_vn_mode) != mode) &&
-        (PKT_MODE(rpkt->li_vn_mode) != MODE_PASSIVE))
+    /* Unicast replies must match the requested mode (N27). */
+    if (PKT_MODE(rpkt->li_vn_mode) != mode)
     {
         msyslog(LOG_ERR,
                 "%s: mode %d stratum %d", func_name,
