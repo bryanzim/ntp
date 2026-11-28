@@ -776,43 +776,49 @@ void process_private(
             req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
             return;
         }
-        if (!mod_okay || !authhavekey(info_auth_keyid))
         {
-            static u_long mode7_nokey_last_log;
+            int have_key = authhavekey(info_auth_keyid);
 
-            DPRINTF(5, ("failed auth mod_okay %d\n",
-                        mod_okay));
-#ifdef DEBUG
-            msyslog(LOG_DEBUG,
-                    "process_private: failed auth mod_okay %d\n",
-                    mod_okay);
-#endif
-            if (!mod_okay)
-            {
-                sys_restricted++;
-            }
             /*
-             * N69: missing key is an auth failure; count/log it.
-             * Keep restricted for !mod_okay (access policy).
+             * N71: evaluate authhavekey once. When both !mod_okay and
+             * missing key, count restricted only (access policy first);
+             * missing-key badauth only when the request is allowed.
              */
-            if (!authhavekey(info_auth_keyid) &&
-                ntp_mode7_nokey_counts_badauth())
+            if (!mod_okay || !have_key)
             {
-                sys_badauth++;
-                if (ntp_authip_fail_log_with_source() &&
-                    ntp_authip_log_allow(current_time,
-                                        mode7_nokey_last_log,
-                                        ntp_authip_log_interval()))
+                static u_long mode7_nokey_last_log;
+
+                DPRINTF(5, ("failed auth mod_okay %d have_key %d\n",
+                            mod_okay, have_key));
+#ifdef DEBUG
+                msyslog(LOG_DEBUG,
+                        "process_private: failed auth mod_okay %d"
+                        " have_key %d\n",
+                        mod_okay, have_key);
+#endif
+                if (!mod_okay)
                 {
-                    mode7_nokey_last_log = current_time;
-                    msyslog(LOG_INFO,
-                            "mode7: no key %u from %s",
-                            (unsigned)info_auth_keyid,
-                            ntoa(srcadr));
+                    sys_restricted++;
                 }
+                if (ntp_mode7_nokey_badauth_when_mod_okay(mod_okay,
+                                                         have_key))
+                {
+                    sys_badauth++;
+                    if (ntp_authip_fail_log_with_source() &&
+                        ntp_authip_log_allow(current_time,
+                                            mode7_nokey_last_log,
+                                            ntp_authip_log_interval()))
+                    {
+                        mode7_nokey_last_log = current_time;
+                        msyslog(LOG_INFO,
+                                "mode7: no key %u from %s",
+                                (unsigned)info_auth_keyid,
+                                ntoa(srcadr));
+                    }
+                }
+                req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
+                return;
             }
-            req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
-            return;
         }
 
         /*
