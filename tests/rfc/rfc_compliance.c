@@ -100,6 +100,8 @@ test_mobilize_keyid_ip_check(void)
                 ntp_mobilize_keyid_needs_ip_check(42));
     expect_true("authIP fail replies with crypto-NAK keyid 0 (N37)",
                 ntp_authip_fail_reply_keyid() == 0);
+    expect_true("mode-6 authIP fail also uses crypto-NAK keyid 0 (N41)",
+                ntp_authip_fail_reply_keyid() == 0);
 }
 
 static void

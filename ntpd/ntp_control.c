@@ -22,6 +22,7 @@
 #include "ntp_io.h"
 #include "ntp_leapsec.h"
 #include "ntp_refclock.h"
+#include "ntp_rfc.h"
 #include "ntp_stdlib.h"
 #include "ntp_unixtime.h"
 #include "ntpd.h"
@@ -1402,7 +1403,14 @@ void process_control(
 
         if (!authistrustedip(res_keyid, &rbufp->recv_srcadr))
         {
-            DPRINTF(3, ("invalid keyid %08x\n", res_keyid));
+            /*
+             * N41: match the decrypt-fail path — reply with a
+             * crypto-NAK (keyid 0) instead of signing with the
+             * real key for an untrusted source IP.
+             */
+            res_keyid = ntp_authip_fail_reply_keyid();
+            DPRINTF(3, ("invalid keyid %08x\n",
+                        ntohl(*pkid)));
         }
         else if (authdecrypt(res_keyid, (u_int32*)pkt,
                              rbufp->recv_length - maclen,
@@ -1416,7 +1424,7 @@ void process_control(
         }
         else
         {
-            res_keyid = 0;
+            res_keyid = ntp_authip_fail_reply_keyid();
             DPRINTF(3, ("authentication failed\n"));
         }
     }
