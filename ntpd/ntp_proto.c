@@ -1394,7 +1394,11 @@ void receive(
                     is_authentic = AUTH_OK;
                 }
             }
-            if (is_authentic != AUTH_OK)
+            /*
+             * N28: crypto-NAK is not AUTH_OK; let VALIDNAK handle it.
+             */
+            if ((is_authentic != AUTH_OK) &&
+                (is_authentic != AUTH_CRYPTO))
             {
                 DPRINTF(2, ("receive: drop: missing or bad MAC from %s\n",
                             stoa(&rbufp->recv_srcadr)));
