@@ -336,6 +336,31 @@ ntp_basic_mode_skip_state_commit(
 }
 
 /*
+ * Interleaved TEST3 with a zero receive timestamp must not commit
+ * xmt/ppoll/rec/dst (N40). Bug 2734 still allows nonzero-rec recovery.
+ */
+static inline int
+ntp_interleave_skip_zero_rec_commit(
+    int flip,
+    u_short flash,
+    const l_fp* p_rec)
+{
+    return ((flip != 0) && ((flash & TEST3) != 0) && L_ISZERO(p_rec));
+}
+
+/*
+ * Final interleaved rec/dst update needs a nonzero packet receive
+ * timestamp (N40).
+ */
+static inline int
+ntp_interleave_allow_rec_commit(
+    int flip,
+    const l_fp* p_rec)
+{
+    return ((flip != 0) && !L_ISZERO(p_rec));
+}
+
+/*
  * Unsigned RATE KoD may pass auth gates for keyed peers after the
  * origin has already matched (N23). DENY/RSTR still require a MAC.
  */

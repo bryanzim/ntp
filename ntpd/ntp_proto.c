@@ -2635,10 +2635,13 @@ void receive(
     /*
      * Flash-failed basic-mode packets must not commit peer state
      * or adopt ppoll (N11). Interleaved TEST3 may still continue
-     * for Bug 2734 after process_packet.
+     * for Bug 2734 after process_packet when p_rec is usable;
+     * zero-rec interleaved TEST3 must not commit (N40).
      */
     if (ntp_basic_mode_skip_state_commit(flip_at_entry, hismode,
-                                         peer->flash))
+                                         peer->flash) ||
+        ntp_interleave_skip_zero_rec_commit(flip_at_entry, peer->flash,
+                                            &p_rec))
     {
         DPRINTF(2, ("receive: drop: flash %#x before state commit from %s\n",
                     peer->flash, ntoa(&peer->srcadr)));
@@ -2925,9 +2928,9 @@ void receive(
 
     /*
      * In interleaved mode update the state variables. Also adjust the
-     * transmit phase to avoid crossover.
+     * transmit phase to avoid crossover. Skip zero-rec (N40).
      */
-    if (peer->flip != 0)
+    if (ntp_interleave_allow_rec_commit(peer->flip, &p_rec))
     {
         peer->rec = p_rec;
         peer->dst = rbufp->recv_time;

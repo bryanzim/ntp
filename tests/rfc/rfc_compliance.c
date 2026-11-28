@@ -367,6 +367,31 @@ test_basic_mode_skip_state_commit(void)
 }
 
 static void
+test_interleave_zero_rec_commit(void)
+{
+    l_fp zero;
+    l_fp nonzero;
+
+    ZERO(zero);
+    nonzero.l_ui = 1;
+    nonzero.l_uf = 0;
+    expect_true("interleave TEST3 zero rec skips commit (N40)",
+                ntp_interleave_skip_zero_rec_commit(1, TEST3, &zero));
+    expect_true("interleave TEST3 nonzero rec still commits",
+                !ntp_interleave_skip_zero_rec_commit(1, TEST3, &nonzero));
+    expect_true("basic TEST3 zero rec not this gate",
+                !ntp_interleave_skip_zero_rec_commit(0, TEST3, &zero));
+    expect_true("interleave clean zero rec not this gate",
+                !ntp_interleave_skip_zero_rec_commit(1, 0, &zero));
+    expect_true("interleave allow rec commit needs nonzero (N40)",
+                ntp_interleave_allow_rec_commit(1, &nonzero));
+    expect_true("interleave disallow zero rec commit",
+                !ntp_interleave_allow_rec_commit(1, &zero));
+    expect_true("basic mode disallow rec commit helper",
+                !ntp_interleave_allow_rec_commit(0, &nonzero));
+}
+
+static void
 test_basic_mode_zero_rec(void)
 {
     l_fp zero;
@@ -850,6 +875,7 @@ int main(void)
     test_zero_xmt_keeps_xmt_local();
     test_basic_mode_zero_rec();
     test_basic_mode_skip_state_commit();
+    test_interleave_zero_rec_commit();
     test_ntp_version_acceptable();
     test_rate_limit_kod_unsigned();
     test_rate_kod_log_uses_ppoll_field();
