@@ -1520,7 +1520,11 @@ void receive(
                         sys_badauth++;
                     }
                     ntp_log_authip_fail("AM_FXMIT", &rbufp->recv_srcadr);
-                    sys_restricted++;
+                    /* N58: badauth only; do not also bump restricted. */
+                    if (ntp_authip_fail_counts_restricted())
+                    {
+                        sys_restricted++;
+                    }
                     return;
                 }
                 /* Bug 3596: Do we want to fuzz the reftime? */
@@ -1626,7 +1630,10 @@ void receive(
                     sys_badauth++;
                 }
                 ntp_log_authip_fail("AM_FXMIT mcast", &rbufp->recv_srcadr);
-                sys_restricted++;
+                if (ntp_authip_fail_counts_restricted())
+                {
+                    sys_restricted++;
+                }
                 return;
             }
             /* Bug 3596: Do we want to fuzz the reftime? */
@@ -1713,7 +1720,10 @@ void receive(
                 sys_badauth++;
             }
             ntp_log_authip_fail("AM_MANYCAST", &rbufp->recv_srcadr);
-            sys_restricted++;
+            if (ntp_authip_fail_counts_restricted())
+            {
+                sys_restricted++;
+            }
             return;
         }
         cast_flags = MDF_UCAST;
@@ -1841,7 +1851,10 @@ void receive(
                 sys_badauth++;
             }
             ntp_log_authip_fail("AM_NEWBCL", &rbufp->recv_srcadr);
-            sys_restricted++;
+            if (ntp_authip_fail_counts_restricted())
+            {
+                sys_restricted++;
+            }
             return;
         }
         /*
@@ -1966,7 +1979,10 @@ void receive(
                     }
                     ntp_log_authip_fail("AM_NEWPASS KB875424",
                                         &rbufp->recv_srcadr);
-                    sys_restricted++;
+                    if (ntp_authip_fail_counts_restricted())
+                    {
+                        sys_restricted++;
+                    }
                     return;
                 }
                 fast_xmit(rbufp, ntp_newpass_reply_mode(), skeyid,
@@ -2064,7 +2080,10 @@ void receive(
             /* N51/N56: rate-limited source log. */
             ntp_log_authip_fail("AM_NEWPASS", &rbufp->recv_srcadr);
             DPRINTF(2, ("receive: AM_NEWPASS drop: authIP\n"));
-            sys_restricted++;
+            if (ntp_authip_fail_counts_restricted())
+            {
+                sys_restricted++;
+            }
             return;
         }
         if ((peer = newpeer(&rbufp->recv_srcadr, NULL, rbufp->dstadr,

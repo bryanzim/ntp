@@ -129,6 +129,8 @@ test_mobilize_keyid_ip_check(void)
                     ntp_mobilize_authip_counts_badauth());
     expect_true("PROCPKT authIP also counts sys_badauth (N57)",
                 ntp_authip_fail_counts_badauth());
+    expect_true("authIP fail does not also count restricted (N58)",
+                !ntp_authip_fail_counts_restricted());
     expect_true("NEWPASS authIP logs with source address (N51)",
                 ntp_authip_fail_log_with_source());
     expect_true("fxmit/mobilize authIP also log with source (N55)",
