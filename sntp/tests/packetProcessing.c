@@ -296,7 +296,8 @@ void test_ServerVersionTooOld(void)
 
     int pkt_len = LEN_PKT_NOMAC;
 
-    TEST_ASSERT_EQUAL(SERVER_UNUSEABLE,
+    /* N29: version mismatch is PACKET_UNUSEABLE (does not complete). */
+    TEST_ASSERT_EQUAL(PACKET_UNUSEABLE,
                       process_pkt(&testpkt.p, &testsock, pkt_len,
                                   MODE_SERVER, &testspkt.p, "UnitTest"));
 }
@@ -313,7 +314,7 @@ void test_ServerVersionTooNew(void)
 
     int pkt_len = LEN_PKT_NOMAC;
 
-    TEST_ASSERT_EQUAL(SERVER_UNUSEABLE,
+    TEST_ASSERT_EQUAL(PACKET_UNUSEABLE,
                       process_pkt(&testpkt.p, &testsock, pkt_len,
                                   MODE_SERVER, &testspkt.p, "UnitTest"));
 }
@@ -328,9 +329,9 @@ void test_NonWantedMode(void)
                                           MODE_CLIENT);
 
     /* The packet has a mode of MODE_CLIENT, but process_pkt expects
-     * MODE_SERVER
+     * MODE_SERVER. N29: does not complete the query.
      */
-    TEST_ASSERT_EQUAL(SERVER_UNUSEABLE,
+    TEST_ASSERT_EQUAL(PACKET_UNUSEABLE,
                       process_pkt(&testpkt.p, &testsock, LEN_PKT_NOMAC,
                                   MODE_SERVER, &testspkt.p, "UnitTest"));
 }

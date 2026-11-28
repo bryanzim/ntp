@@ -255,28 +255,9 @@ int process_pkt(
         break;
     }
 
-    /* Check for server's ntp version */
-    if ((PKT_VERSION(rpkt->li_vn_mode) < NTP_OLDVERSION) ||
-        (PKT_VERSION(rpkt->li_vn_mode) > NTP_VERSION))
-    {
-        msyslog(LOG_ERR,
-                "%s: Packet shows wrong version (%d)",
-                func_name, PKT_VERSION(rpkt->li_vn_mode));
-        return SERVER_UNUSEABLE;
-    }
-    /* Unicast replies must match the requested mode (N27). */
-    if (PKT_MODE(rpkt->li_vn_mode) != mode)
-    {
-        msyslog(LOG_ERR,
-                "%s: mode %d stratum %d", func_name,
-                PKT_MODE(rpkt->li_vn_mode), rpkt->stratum);
-        return SERVER_UNUSEABLE;
-    }
-
     /*
-     * RFC 8633 §5.4: accept KoD only with a valid origin timestamp.
-     * Check org before classifying DENY/RSTR/RATE so forged KoD cannot
-     * poison the persistent database.
+     * Origin check before version/mode so a spoofed wrong-version
+     * packet cannot complete the query via SERVER_UNUSEABLE (N29).
      */
     if (MODE_BROADCAST != mode)
     {
@@ -299,6 +280,24 @@ int process_pkt(
             msyslog(LOG_ERR, "sent xmt: %s", prettydate(&sent_xmt));
             return PACKET_UNUSEABLE;
         }
+    }
+
+    /* Check for server's ntp version (after org; PACKET_UNUSEABLE). */
+    if ((PKT_VERSION(rpkt->li_vn_mode) < NTP_OLDVERSION) ||
+        (PKT_VERSION(rpkt->li_vn_mode) > NTP_VERSION))
+    {
+        msyslog(LOG_ERR,
+                "%s: Packet shows wrong version (%d)",
+                func_name, PKT_VERSION(rpkt->li_vn_mode));
+        return PACKET_UNUSEABLE;
+    }
+    /* Unicast replies must match the requested mode (N27). */
+    if (PKT_MODE(rpkt->li_vn_mode) != mode)
+    {
+        msyslog(LOG_ERR,
+                "%s: mode %d stratum %d", func_name,
+                PKT_MODE(rpkt->li_vn_mode), rpkt->stratum);
+        return PACKET_UNUSEABLE;
     }
 
     /* Stratum is unspecified (0) check what's going on */
@@ -341,6 +340,17 @@ int process_pkt(
             }
         }
     }
+
+    /*
+     * N30: with -a, fail before sync/stratum/rootdist so an unsigned
+     * reply cannot complete the query via SERVER_UNUSEABLE. RATE
+     * already returned above.
+     */
+    if (HAVE_OPT(AUTHENTICATION) && (is_authentic != 1))
+    {
+        return SERVER_AUTH_FAIL;
+    }
+
     /* If the server is not synced it's not really useable for us */
     if (LEAP_NOTINSYNC == PKT_LEAP(rpkt->li_vn_mode))
     {
