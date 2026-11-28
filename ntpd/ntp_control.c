@@ -51,6 +51,26 @@ struct ctl_proc
 
 
 /*
+ * Authenticated mode-6 request replay cache (RFC 8633 §3.4).
+ * Rejects duplicate (src, keyid, sequence) within a TTL window.
+ */
+#define CTL_AUTH_REPLAY_SLOTS 32
+#define CTL_AUTH_REPLAY_TTL 300 /* seconds */
+
+struct ctl_auth_replay_entry
+{
+    sockaddr_u addr;
+    keyid_t keyid;
+    u_short sequence;
+    u_long when;
+    int used;
+};
+
+static struct ctl_auth_replay_entry ctl_auth_replay[CTL_AUTH_REPLAY_SLOTS];
+
+static int ctl_auth_replay_seen(sockaddr_u*, keyid_t, u_short);
+
+/*
  * Request processing routines
  */
 static void ctl_error(u_char);
@@ -843,6 +863,64 @@ void init_control(void)
     {
         ctl_traps[i].tr_flags = 0;
     }
+    ZERO(ctl_auth_replay);
+}
+
+
+/*
+ * ctl_auth_replay_seen - return 1 if this authenticated request is a
+ * replay of a recent one; otherwise record it and return 0.
+ */
+static int
+ctl_auth_replay_seen(
+    sockaddr_u* addr,
+    keyid_t keyid,
+    u_short sequence)
+{
+    int i;
+    int free_slot = -1;
+    int oldest = 0;
+    u_long oldest_when = ~(u_long)0;
+
+    for (i = 0; i < CTL_AUTH_REPLAY_SLOTS; ++i)
+    {
+        if (!ctl_auth_replay[i].used)
+        {
+            if (free_slot < 0)
+            {
+                free_slot = i;
+            }
+            continue;
+        }
+        if ((current_time - ctl_auth_replay[i].when) >
+            CTL_AUTH_REPLAY_TTL)
+        {
+            ctl_auth_replay[i].used = 0;
+            if (free_slot < 0)
+            {
+                free_slot = i;
+            }
+            continue;
+        }
+        if ((ctl_auth_replay[i].keyid == keyid) &&
+            (ctl_auth_replay[i].sequence == sequence) &&
+            ADDR_PORT_EQ(&ctl_auth_replay[i].addr, addr))
+        {
+            return 1;
+        }
+        if (ctl_auth_replay[i].when < oldest_when)
+        {
+            oldest_when = ctl_auth_replay[i].when;
+            oldest = i;
+        }
+    }
+    i = (free_slot >= 0) ? free_slot : oldest;
+    ctl_auth_replay[i].addr = *addr;
+    ctl_auth_replay[i].keyid = keyid;
+    ctl_auth_replay[i].sequence = sequence;
+    ctl_auth_replay[i].when = current_time;
+    ctl_auth_replay[i].used = 1;
+    return 0;
 }
 
 
@@ -1356,6 +1434,16 @@ void process_control(
 #endif
                                           ))
             {
+                ctl_error(CERR_PERMISSION);
+                return;
+            }
+            if ((cc->flags == AUTH) && res_authokay &&
+                ctl_auth_replay_seen(&rbufp->recv_srcadr, res_keyid,
+                                     ntohs(pkt->sequence)))
+            {
+                DPRINTF(2, ("mode 6 AUTH replay seq %u from %s\n",
+                            (unsigned)ntohs(pkt->sequence),
+                            stoa(&rbufp->recv_srcadr)));
                 ctl_error(CERR_PERMISSION);
                 return;
             }
