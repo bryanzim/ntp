@@ -109,6 +109,12 @@ test_rfc8573_cmac_preferred_when_enabled(void)
                 NTP_REJECT_MD5 == 1);
     expect_true("ntp_md5_mac_allowed is false when rejecting",
                 !ntp_md5_mac_allowed());
+    /*
+     * ntpq and ntpdc default info_auth_keytype to ntp_preferred_mac_nid()
+     * semantics (CMAC when available). Assert the shared preference.
+     */
+    expect_true("management tools prefer same MAC as ntp_preferred_mac_nid",
+                ntp_preferred_mac_nid() == NID_cmac);
 #else
     expect_true("ntp_preferred_mac_nid falls back to NID_md5",
                 ntp_preferred_mac_nid() == NID_md5);
