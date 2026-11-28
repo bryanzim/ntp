@@ -256,6 +256,18 @@ test_peer_xmt_local_offset_t1(void)
 }
 
 static void
+test_ntp_version_acceptable(void)
+{
+    expect_true("NTP_VERSION is 4", NTP_VERSION == 4);
+    expect_true("version 4 acceptable", ntp_version_acceptable(4));
+    expect_true("version 3 acceptable", ntp_version_acceptable(3));
+    expect_true("version 1 acceptable", ntp_version_acceptable(1));
+    expect_true("version 0 rejected", !ntp_version_acceptable(0));
+    expect_true("version 5 rejected (N13)", !ntp_version_acceptable(5));
+    expect_true("version 7 rejected", !ntp_version_acceptable(7));
+}
+
+static void
 test_basic_mode_skip_state_commit(void)
 {
     expect_true("TEST2 basic skips state commit",
@@ -691,6 +703,7 @@ int main(void)
     test_zero_xmt_keeps_xmt_local();
     test_basic_mode_zero_rec();
     test_basic_mode_skip_state_commit();
+    test_ntp_version_acceptable();
     test_peer_expected_org_pool_match();
     test_peer_kod_expected_org_all_flips();
     test_step_cleared_org_rejects_unmatched();

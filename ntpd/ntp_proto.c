@@ -832,15 +832,18 @@ void receive(
     {
         sys_newversion++; /* new version */
     }
-    else if (!(restrict_mask & RES_VERSION) && (hisversion >= NTP_OLDVERSION))
+    else if (!(restrict_mask & RES_VERSION) &&
+             ntp_version_acceptable(hisversion) &&
+             (hisversion < NTP_VERSION))
     {
         sys_oldversion++; /* previous version */
     }
     else
     {
-        DPRINTF(2, ("receive: drop: RES_VERSION\n"));
+        DPRINTF(2, ("receive: drop: bad version %u\n",
+                    (unsigned)hisversion));
         sys_badlength++;
-        return; /* old version */
+        return; /* unsupported version */
     }
 
     /*
@@ -5331,9 +5334,16 @@ fast_xmit(
      */
     if (flags & RES_KOD)
     {
+        u_char xmt_version;
+
         sys_kodsent++;
+        xmt_version = PKT_VERSION(rpkt->li_vn_mode);
+        if (xmt_version > NTP_VERSION)
+        {
+            xmt_version = NTP_VERSION;
+        }
         xpkt.li_vn_mode = PKT_LI_VN_MODE(LEAP_NOTINSYNC,
-                                         PKT_VERSION(rpkt->li_vn_mode), xmode);
+                                         xmt_version, xmode);
         xpkt.stratum = STRATUM_PKT_UNSPEC;
         xpkt.ppoll = max(rpkt->ppoll, ntp_minpoll);
         xpkt.precision = rpkt->precision;
@@ -5369,8 +5379,17 @@ fast_xmit(
          * - and eventually to the reftime to make sure the
          *   reftime isn't later than the transmit/receive times.
          */
-        xpkt.li_vn_mode = PKT_LI_VN_MODE(xmt_leap,
-                                         PKT_VERSION(rpkt->li_vn_mode), xmode);
+        {
+            u_char xmt_version;
+
+            xmt_version = PKT_VERSION(rpkt->li_vn_mode);
+            if (xmt_version > NTP_VERSION)
+            {
+                xmt_version = NTP_VERSION;
+            }
+            xpkt.li_vn_mode = PKT_LI_VN_MODE(xmt_leap, xmt_version,
+                                             xmode);
+        }
 
         xpkt.stratum = STRATUM_TO_PKT(sys_stratum);
         xpkt.ppoll = max(rpkt->ppoll, ntp_minpoll);
