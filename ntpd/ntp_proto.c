@@ -684,6 +684,7 @@ void receive(
     auth_code is_authentic = AUTH_UNKNOWN; /* Was AUTH_NONE */
     int basic_org_accepted = 0;            /* defer aorg clear until AUTH */
     int xbogus_pending = 0;                /* defer FLAG_XBOGUS until AUTH (N42) */
+    int xbogus_consumed = 0;               /* entry XBOGUS; clear after AUTH (N45) */
     int flip_at_entry = 0;                 /* flip before dynamic toggle (N31) */
     nak_code crypto_nak_test;              /* result of crypto-NAK check */
     int retcode = AM_NOMATCH;              /* match code */
@@ -2175,9 +2176,13 @@ void receive(
      * so a TEST2 packet cannot bypass N11/N22 by setting flip=1 (N31).
      */
     flip_at_entry = peer->flip;
-    if (peer->flags & FLAG_XBOGUS)
+    /*
+     * Flash TEST3 from a prior interleaved XBOGUS, but keep the flag
+     * until AUTH succeeds so a bad-MAC spoof cannot consume it (N45).
+     */
+    if (ntp_xbogus_at_entry(peer->flags))
     {
-        peer->flags &= ~FLAG_XBOGUS;
+        xbogus_consumed = 1;
         peer->flash |= TEST3;
     }
 
@@ -2576,10 +2581,11 @@ void receive(
     /*
      * AUTH and authIP succeeded: invalidate expected org so a replay
      * fails TEST2. Keep xmt_local for process_packet offset math.
-     * Apply deferred interleaved XBOGUS only now (N42).
+     * Clear consumed XBOGUS and apply any new pending (N42/N45).
      */
-    peer->flags = ntp_flags_after_pending_xbogus(peer->flags,
-                                                 xbogus_pending);
+    peer->flags = ntp_flags_after_xbogus_auth(peer->flags,
+                                              xbogus_consumed,
+                                              xbogus_pending);
     if (basic_org_accepted)
     {
         L_CLR(&peer->aorg);

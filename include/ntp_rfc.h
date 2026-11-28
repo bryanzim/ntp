@@ -423,6 +423,35 @@ ntp_flags_after_pending_xbogus(
 }
 
 /*
+ * After AUTH: clear XBOGUS consumed at entry (already flashed TEST3),
+ * then apply any new pending XBOGUS for the next packet (N42/N45).
+ * Clearing before apply preserves a same-packet pending set.
+ */
+static inline u_int
+ntp_flags_after_xbogus_auth(
+    u_int flags,
+    int consumed,
+    int pending)
+{
+    if (consumed)
+    {
+        flags &= ~FLAG_XBOGUS;
+    }
+    return ntp_flags_after_pending_xbogus(flags, pending);
+}
+
+/*
+ * Entry FLAG_XBOGUS should flash TEST3 without clearing the flag
+ * until AUTH succeeds (N45).
+ */
+static inline int
+ntp_xbogus_at_entry(
+    u_int flags)
+{
+    return ((flags & FLAG_XBOGUS) != 0);
+}
+
+/*
  * Unsigned RATE KoD may pass auth gates for keyed peers after the
  * origin has already matched (N23). DENY/RSTR still require a MAC.
  */

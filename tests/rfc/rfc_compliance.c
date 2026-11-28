@@ -418,6 +418,22 @@ test_interleave_zero_rec_commit(void)
     expect_true("pending XBOGUS preserves other flags",
                 ntp_flags_after_pending_xbogus(FLAG_CONFIG, 1) ==
                     (FLAG_CONFIG | FLAG_XBOGUS));
+    expect_true("entry XBOGUS detected for TEST3 flash (N45)",
+                ntp_xbogus_at_entry(FLAG_XBOGUS));
+    expect_true("no entry XBOGUS when flag clear",
+                !ntp_xbogus_at_entry(0));
+    expect_true("AUTH clears consumed XBOGUS (N45)",
+                (ntp_flags_after_xbogus_auth(FLAG_XBOGUS, 1, 0) &
+                 FLAG_XBOGUS) == 0);
+    expect_true("AUTH keeps XBOGUS when not consumed",
+                (ntp_flags_after_xbogus_auth(FLAG_XBOGUS, 0, 0) &
+                 FLAG_XBOGUS) != 0);
+    expect_true("AUTH consumed then pending preserves new XBOGUS",
+                ntp_flags_after_xbogus_auth(FLAG_XBOGUS, 1, 1) ==
+                    FLAG_XBOGUS);
+    expect_true("AUTH no-op leaves other flags",
+                ntp_flags_after_xbogus_auth(FLAG_CONFIG, 0, 0) ==
+                    FLAG_CONFIG);
 }
 
 static void
