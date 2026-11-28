@@ -140,6 +140,26 @@ test_rfc5905_deny_rstr_demobilize_policy(void)
                 !ntp_kod_deny_should_unpeer(FLAG_CONFIG | FLAG_PREEMPT));
 }
 
+static void
+test_rfc7822_extension_field_lengths(void)
+{
+    expect_true("NTP_MIN_EF_LEN is 16", NTP_MIN_EF_LEN == 16U);
+    expect_true("NTP_MIN_EF_LEN_NO_MAC is 28",
+                NTP_MIN_EF_LEN_NO_MAC == 28U);
+    expect_true("EF 16 with trailing MAC ok",
+                ntp_ef_len_valid(16U, 0));
+    expect_true("EF 12 with trailing MAC rejected",
+                !ntp_ef_len_valid(12U, 0));
+    expect_true("EF 28 without MAC ok",
+                ntp_ef_len_valid(28U, 1));
+    expect_true("EF 16 without MAC rejected",
+                !ntp_ef_len_valid(16U, 1));
+    expect_true("EF 24 without MAC rejected",
+                !ntp_ef_len_valid(24U, 1));
+    expect_true("EF unaligned length rejected",
+                !ntp_ef_len_valid(18U, 0));
+}
+
 int main(void)
 {
     printf("RFC compliance checks\n");
@@ -151,6 +171,7 @@ int main(void)
     test_client_data_minimization();
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();
+    test_rfc7822_extension_field_lengths();
 
     if (failures)
     {

@@ -79,4 +79,37 @@ ntp_kod_deny_should_unpeer(
     return ((peer_flags & FLAG_CONFIG) == 0);
 }
 
+/* RFC 7822 §7.5: every extension field is at least 16 octets. */
+#ifndef NTP_MIN_EF_LEN
+#define NTP_MIN_EF_LEN 16U
+#endif
+
+/*
+ * RFC 7822 §7.5.1.4: last (or only) EF with no following MAC is at
+ * least 28 octets so it cannot be confused with a MAC.
+ */
+#ifndef NTP_MIN_EF_LEN_NO_MAC
+#define NTP_MIN_EF_LEN_NO_MAC 28U
+#endif
+
+/*
+ * Validate an NTP extension-field length.
+ * is_last_without_mac: remaining post-header bytes after this EF == 0.
+ */
+static inline int
+ntp_ef_len_valid(
+    u_int len,
+    int is_last_without_mac)
+{
+    if ((len % 4U) != 0U)
+    {
+        return 0;
+    }
+    if (is_last_without_mac)
+    {
+        return (len >= NTP_MIN_EF_LEN_NO_MAC);
+    }
+    return (len >= NTP_MIN_EF_LEN);
+}
+
 #endif /* NTP_RFC_H */

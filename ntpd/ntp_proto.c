@@ -941,8 +941,8 @@ void receive(
             return; /* bad length */
         }
         /*
-         * This next test is clearly wrong - it needlessly
-         * prohibits short EFs (which don't yet exist)
+         * Remnant fits a legacy MAC: treat as MAC, not an EF.
+         * RFC 7822 EF minimums are enforced on the EF branch below.
          */
         if (has_mac <= (int)MAX_MAC_LEN)
         {
@@ -951,9 +951,18 @@ void receive(
         }
         else
         {
+            int remaining_after;
+
             opcode = ntohl(((u_int32*)pkt)[authlen / 4]);
             len = opcode & 0xffff;
-            if ((len % 4 != 0) || (len < 4) || ((int)len + authlen > rbufp->recv_length))
+            remaining_after = has_mac - (int)len;
+            /*
+             * RFC 7822 §7.5 / §7.5.1.4: EF length >= 16, or >= 28
+             * when this is the last field and no MAC follows.
+             */
+            if (!ntp_ef_len_valid(len, remaining_after == 0) ||
+                ((int)len + authlen > rbufp->recv_length) ||
+                (remaining_after < 0))
             {
                 DPRINTF(2, ("receive: drop: bad EF length\n"));
                 sys_badlength++;
