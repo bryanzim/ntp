@@ -21,6 +21,38 @@
 
 /* Forwards */
 static char* nexttok(char**);
+static int ntp_mac_keytype_allowed(int keytype);
+
+/*
+ * Allow-list for symmetric MAC key types (RFC 8573). Reject obsolete
+ * digests (MD2/MD4/MDC2/RIPEMD, etc.) that OpenSSL may still expose.
+ */
+static int
+ntp_mac_keytype_allowed(
+    int keytype)
+{
+#ifdef OPENSSL
+    switch (keytype)
+    {
+    case NID_md5:
+        return ntp_md5_mac_allowed();
+# ifdef ENABLE_CMAC
+    case NID_cmac:
+        return 1;
+# endif
+    case NID_sha1:
+    case NID_sha224:
+    case NID_sha256:
+    case NID_sha384:
+    case NID_sha512:
+        return 1;
+    default:
+        return 0;
+    }
+#else  /* !OPENSSL */
+    return ((NID_md5 == keytype) && ntp_md5_mac_allowed());
+#endif /* OPENSSL */
+}
 
 /*
  * nexttok - basic internal tokenizing routine
@@ -241,6 +273,13 @@ int authreadkeys(
             log_maybe(NULL,
                       "authreadkeys: unsupported type %s for key %d",
                       token, keyno);
+        }
+        else if (!ntp_mac_keytype_allowed(keytype))
+        {
+            log_maybe(NULL,
+                      "authreadkeys: disallowed type %s for key %d",
+                      token, keyno);
+            keytype = 0;
 #ifdef ENABLE_CMAC
         }
         else if ((NID_cmac != keytype) &&
@@ -410,11 +449,15 @@ int authreadkeys(
 
         DEBUG_INSIST(NULL != next);
 #if defined(OPENSSL) && defined(ENABLE_CMAC)
+        /* RFC 8573: AES-128-CMAC requires a 128-bit key. */
         if ((NID_cmac == keytype) && (len < 16))
         {
-            msyslog(LOG_WARNING, CMAC " keys are 128 bits, "
-                                      "zero-extending key %u by %u bits",
-                    (u_int)keyno, 8 * (16 - (u_int)len));
+            msyslog(LOG_ERR,
+                    "authreadkeys: key %u " CMAC " is %u bits; need 128 (rejected)",
+                    (u_int)keyno, 8 * (u_int)len);
+            free_keydata(next);
+            next = NULL;
+            continue;
         }
 #endif /* OPENSSL && ENABLE_CMAC */
         /* RFC 8573: MD5 MACs MUST be deprecated */

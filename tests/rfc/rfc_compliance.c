@@ -123,6 +123,8 @@ test_rfc8573_cmac_preferred_when_enabled(void)
                 ntp_preferred_mac_nid() == NID_cmac);
     expect_true("sntp shares ntp_md5_mac_allowed reject policy",
                 !ntp_md5_mac_allowed());
+    expect_true("AES-128-CMAC keys require 128 bits (S5)",
+                AES_128_KEY_SIZE == 16);
 #else
     expect_true("ntp_preferred_mac_nid falls back to NID_md5",
                 ntp_preferred_mac_nid() == NID_md5);
