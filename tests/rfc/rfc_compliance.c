@@ -110,6 +110,9 @@ test_mobilize_keyid_ip_check(void)
                 !ntp_sym_authip_should_nak(MODE_ACTIVE, 0));
     expect_true("MODE_SERVER authIP does not NAK here",
                 !ntp_sym_authip_should_nak(MODE_SERVER, 1));
+    /* N46: AM_NEWPASS sees MODE_ACTIVE solicitation. */
+    expect_true("NEWPASS ACTIVE authIP NAKs when MAC present (N46)",
+                ntp_sym_authip_should_nak(MODE_ACTIVE, 20));
 }
 
 static void

@@ -1979,6 +1979,16 @@ void receive(
         if (ntp_mobilize_keyid_needs_ip_check(skeyid) &&
             !authistrustedip(skeyid, &rbufp->recv_srcadr))
         {
+            /*
+             * N46: match N44 / digest-fail — crypto-NAK so a
+             * symmetric ACTIVE peer can diagnose ACL misconfig.
+             */
+            if (ntp_sym_authip_should_nak(hismode, has_mac))
+            {
+                fast_xmit(rbufp, MODE_ACTIVE,
+                          ntp_authip_fail_reply_keyid(),
+                          restrict_mask);
+            }
             DPRINTF(2, ("receive: AM_NEWPASS drop: authIP\n"));
             sys_restricted++;
             return;
