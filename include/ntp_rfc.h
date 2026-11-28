@@ -346,6 +346,19 @@ ntp_mode7_nokey_badauth_when_mod_okay(
 }
 
 /*
+ * RES_NOMODIFY applies to needs_auth mode-7 ops even when authenticate
+ * is off (N78).
+ */
+static inline int
+ntp_mode7_enforce_nomodify_without_auth(
+    int needs_auth,
+    int authenticate,
+    int mod_okay)
+{
+    return (needs_auth && !authenticate && !mod_okay);
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */

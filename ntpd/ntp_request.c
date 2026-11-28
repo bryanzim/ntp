@@ -940,6 +940,19 @@ void process_private(
         }
     }
 
+    /*
+     * N78: RES_NOMODIFY still blocks modify ops when authenticate is
+     * off (the auth block above is skipped in that case).
+     */
+    if (ntp_mode7_enforce_nomodify_without_auth(proc->needs_auth,
+                                                sys_authenticate,
+                                                mod_okay))
+    {
+        sys_restricted++;
+        req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
+        return;
+    }
+
     DPRINTF(3, ("process_private: all okay, into handler\n"));
     /*
      * Packet is okay.  Call the handler to send him data.
