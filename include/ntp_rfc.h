@@ -210,6 +210,45 @@ ntp_authip_fail_log_with_source(void)
 }
 
 /*
+ * Minimum seconds between authIP source logs (N56). Holders of a
+ * valid key on an untrusted IP must not flood LOG_INFO.
+ */
+#ifndef NTP_AUTHIP_LOG_INTERVAL
+#define NTP_AUTHIP_LOG_INTERVAL 60U
+#endif
+
+static inline u_long
+ntp_authip_log_interval(void)
+{
+    return NTP_AUTHIP_LOG_INTERVAL;
+}
+
+/*
+ * True when enough time has elapsed since last_log (0 = never).
+ */
+static inline int
+ntp_authip_log_allow(
+    u_long now,
+    u_long last_log,
+    u_long interval)
+{
+    if (last_log == 0)
+    {
+        return 1;
+    }
+    return ((now - last_log) >= interval);
+}
+
+/*
+ * AuthIP fail counts as badauth, not also restricted (N58).
+ */
+static inline int
+ntp_authip_fail_counts_restricted(void)
+{
+    return 0;
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */

@@ -221,6 +221,7 @@ static void measure_precision(void);
 static double measure_tick_fuzz(void);
 static int local_refid(struct peer*);
 static int peer_unfit(struct peer*);
+static void ntp_log_authip_fail(const char* where, sockaddr_u* src);
 #ifdef AUTOKEY
 static int group_test(char*, char*);
 #endif /* AUTOKEY */
@@ -231,6 +232,29 @@ void pool_name_resolved(int, int, void*, const char*,
 #endif /* WORKER */
 
 const char* amtoa(int am);
+
+/*
+ * Rate-limited authIP source log (N51/N55/N56).
+ */
+static void
+ntp_log_authip_fail(
+    const char* where,
+    sockaddr_u* src)
+{
+    static u_long last_log;
+
+    if (!ntp_authip_fail_log_with_source())
+    {
+        return;
+    }
+    if (!ntp_authip_log_allow(current_time, last_log,
+                             ntp_authip_log_interval()))
+    {
+        return;
+    }
+    last_log = current_time;
+    msyslog(LOG_INFO, "receive: %s authIP from %s", where, ntoa(src));
+}
 
 
 void set_sys_leap(
@@ -1495,12 +1519,7 @@ void receive(
                     {
                         sys_badauth++;
                     }
-                    if (ntp_authip_fail_log_with_source())
-                    {
-                        msyslog(LOG_INFO,
-                                "receive: AM_FXMIT authIP from %s",
-                                ntoa(&rbufp->recv_srcadr));
-                    }
+                    ntp_log_authip_fail("AM_FXMIT", &rbufp->recv_srcadr);
                     sys_restricted++;
                     return;
                 }
@@ -1606,12 +1625,7 @@ void receive(
                 {
                     sys_badauth++;
                 }
-                if (ntp_authip_fail_log_with_source())
-                {
-                    msyslog(LOG_INFO,
-                            "receive: AM_FXMIT mcast authIP from %s",
-                            ntoa(&rbufp->recv_srcadr));
-                }
+                ntp_log_authip_fail("AM_FXMIT mcast", &rbufp->recv_srcadr);
                 sys_restricted++;
                 return;
             }
@@ -1698,12 +1712,7 @@ void receive(
             {
                 sys_badauth++;
             }
-            if (ntp_authip_fail_log_with_source())
-            {
-                msyslog(LOG_INFO,
-                        "receive: AM_MANYCAST authIP from %s",
-                        ntoa(&rbufp->recv_srcadr));
-            }
+            ntp_log_authip_fail("AM_MANYCAST", &rbufp->recv_srcadr);
             sys_restricted++;
             return;
         }
@@ -1831,12 +1840,7 @@ void receive(
             {
                 sys_badauth++;
             }
-            if (ntp_authip_fail_log_with_source())
-            {
-                msyslog(LOG_INFO,
-                        "receive: AM_NEWBCL authIP from %s",
-                        ntoa(&rbufp->recv_srcadr));
-            }
+            ntp_log_authip_fail("AM_NEWBCL", &rbufp->recv_srcadr);
             sys_restricted++;
             return;
         }
@@ -1960,12 +1964,8 @@ void receive(
                     {
                         sys_badauth++;
                     }
-                    if (ntp_authip_fail_log_with_source())
-                    {
-                        msyslog(LOG_INFO,
-                                "receive: AM_NEWPASS KB875424 authIP from %s",
-                                ntoa(&rbufp->recv_srcadr));
-                    }
+                    ntp_log_authip_fail("AM_NEWPASS KB875424",
+                                        &rbufp->recv_srcadr);
                     sys_restricted++;
                     return;
                 }
@@ -2061,13 +2061,8 @@ void receive(
             {
                 sys_badauth++;
             }
-            /* N51: include source; NULL-peer report_event logs 0.0.0.0. */
-            if (ntp_authip_fail_log_with_source())
-            {
-                msyslog(LOG_INFO,
-                        "receive: AM_NEWPASS authIP from %s",
-                        ntoa(&rbufp->recv_srcadr));
-            }
+            /* N51/N56: rate-limited source log. */
+            ntp_log_authip_fail("AM_NEWPASS", &rbufp->recv_srcadr);
             DPRINTF(2, ("receive: AM_NEWPASS drop: authIP\n"));
             sys_restricted++;
             return;

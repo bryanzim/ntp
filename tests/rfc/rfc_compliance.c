@@ -131,6 +131,14 @@ test_mobilize_keyid_ip_check(void)
                 ntp_authip_fail_log_with_source());
     expect_true("fxmit/mobilize authIP also log with source (N55)",
                 ntp_authip_fail_log_with_source());
+    expect_true("authIP log interval is 60s (N56)",
+                ntp_authip_log_interval() == 60U);
+    expect_true("authIP log allows first event (N56)",
+                ntp_authip_log_allow(100, 0, 60));
+    expect_true("authIP log blocks within interval (N56)",
+                !ntp_authip_log_allow(150, 100, 60));
+    expect_true("authIP log allows after interval (N56)",
+                ntp_authip_log_allow(160, 100, 60));
     expect_true("NEWPASS authIP NAK uses MODE_PASSIVE (N52)",
                 ntp_newpass_reply_mode() == MODE_PASSIVE);
     expect_true("NEWPASS reply mode is not MODE_ACTIVE",
