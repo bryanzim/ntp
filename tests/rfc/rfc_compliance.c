@@ -132,6 +132,10 @@ test_rfc8573_cmac_preferred_when_enabled(void)
                 ntp_mac_keytype_allowed(NID_sha256));
     expect_true("MD5 keytype disallowed when rejecting",
                 !ntp_mac_keytype_allowed(NID_md5));
+    expect_true("MAC min key length is 16 octets",
+                NTP_MAC_MIN_KEY_OCTETS == 16U);
+    expect_true("15-octet key rejected", !ntp_mac_keylen_ok(15));
+    expect_true("16-octet key accepted", ntp_mac_keylen_ok(16));
 #else
     expect_true("ntp_preferred_mac_nid falls back to NID_md5",
                 ntp_preferred_mac_nid() == NID_md5);

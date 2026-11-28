@@ -446,18 +446,17 @@ int authreadkeys(
         }
 
         DEBUG_INSIST(NULL != next);
-#if defined(OPENSSL) && defined(ENABLE_CMAC)
-        /* RFC 8573: AES-128-CMAC requires a 128-bit key. */
-        if ((NID_cmac == keytype) && (len < 16))
+        /* Floor all MAC key material at 128 bits (RFC 8573 CMAC size). */
+        if (!ntp_mac_keylen_ok((size_t)len))
         {
             msyslog(LOG_ERR,
-                    "authreadkeys: key %u " CMAC " is %u bits; need 128 (rejected)",
-                    (u_int)keyno, 8 * (u_int)len);
+                    "authreadkeys: key %u is %u bits; need at least %u (rejected)",
+                    (u_int)keyno, 8 * (u_int)len,
+                    8U * (u_int)NTP_MAC_MIN_KEY_OCTETS);
             free_keydata(next);
             next = NULL;
             continue;
         }
-#endif /* OPENSSL && ENABLE_CMAC */
         /* RFC 8573: MD5 MACs MUST be deprecated */
         if (NID_md5 == keytype)
         {
