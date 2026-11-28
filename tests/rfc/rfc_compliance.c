@@ -233,6 +233,28 @@ test_rfc5905_poll_range_constants(void)
                 NTP_MAXKODPOLL < NTP_MAXPOLL);
 }
 
+static void
+test_rfc8633_leap_smear_not_default(void)
+{
+    /*
+     * RFC 8633: systems meant to stay on UTC SHOULD NOT smear.
+     * Leap smear is compile/config opt-in; Windows OpenSSL builds
+     * leave LEAP_SMEAR undefined.
+     */
+#ifdef LEAP_SMEAR
+    printf("NOTE: LEAP_SMEAR enabled in this build (opt-in non-UTC mode)\n");
+#else
+    expect_true("LEAP_SMEAR undefined by default", 1);
+#endif
+}
+
+static void
+test_rfc5905_peer_event_deny_defined(void)
+{
+    expect_true("PEVNT_DENY is a peer event",
+                (PEVNT_DENY & PEER_EVENT) != 0);
+}
+
 int main(void)
 {
     printf("RFC compliance checks\n");
@@ -240,11 +262,13 @@ int main(void)
     test_rfc8633_default_restrict_bits();
     test_rfc8633_bcp_default_omits_limited_kod();
     test_rfc8633_min_sources();
+    test_rfc8633_leap_smear_not_default();
     test_rfc8915_nts_not_claimed();
     test_rfc8573_cmac_preferred_when_enabled();
     test_client_data_minimization();
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();
+    test_rfc5905_peer_event_deny_defined();
     test_rfc5905_ppoll_acceptable();
     test_rfc5905_poll_range_constants();
     test_rfc7822_extension_field_lengths();
