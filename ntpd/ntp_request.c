@@ -692,6 +692,22 @@ void process_private(
 #endif
         )
         {
+            static u_long mode7_premac_last_log;
+
+            /* N66: count/log pre-MAC key/auth failures. */
+            if (ntp_mode7_premac_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            if (ntp_authip_fail_log_with_source() &&
+                ntp_authip_log_allow(current_time, mode7_premac_last_log,
+                                    ntp_authip_log_interval()))
+            {
+                mode7_premac_last_log = current_time;
+                msyslog(LOG_INFO,
+                        "mode7: pre-MAC auth fail from %s",
+                        ntoa(srcadr));
+            }
             DPRINTF(5, ("failed auth %d info_auth_keyid %u pkt keyid %u maclen %lu\n",
                         INFO_IS_AUTH(inpkt->auth_seq),
                         info_auth_keyid,
@@ -741,9 +757,25 @@ void process_private(
         LFPTOD(&ftmp, dtemp);
         if (fabs(dtemp) > INFO_TS_MAXSKEW)
         {
+            static u_long mode7_skew_last_log;
+
             /*
              * He's a loser.  Tell him.
+             * N66: count/log skew failures for sysstats visibility.
              */
+            if (ntp_mode7_premac_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            if (ntp_authip_fail_log_with_source() &&
+                ntp_authip_log_allow(current_time, mode7_skew_last_log,
+                                    ntp_authip_log_interval()))
+            {
+                mode7_skew_last_log = current_time;
+                msyslog(LOG_INFO,
+                        "mode7: timestamp skew from %s",
+                        ntoa(srcadr));
+            }
             DPRINTF(5, ("xmit/rcv timestamp delta %g > INFO_TS_MAXSKEW %g\n",
                         dtemp, INFO_TS_MAXSKEW));
             req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);

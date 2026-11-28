@@ -145,6 +145,8 @@ test_mobilize_keyid_ip_check(void)
                     ntp_authip_fail_log_with_source());
     expect_true("mode-6/7 authIP only after verified MAC (N64)",
                 ntp_ctl_authip_after_mac());
+    expect_true("mode-7 pre-MAC auth fail counts badauth (N66)",
+                ntp_mode7_premac_fail_counts_badauth());
     expect_true("NEWPASS authIP logs with source address (N51)",
                 ntp_authip_fail_log_with_source());
     expect_true("fxmit/mobilize authIP also log with source (N55)",
