@@ -568,6 +568,18 @@ test_sntp_stratum_sanity_policy(void)
     expect_true("stratum 1 is usable lower bound", 1 >= 1);
     expect_true("stratum 15 is usable upper bound", 15 <= 15);
     expect_true("stratum 16 exceeds usable bound", 16 > 15);
+    expect_true("wire stratum 0 admitted for KoD check (N49)",
+                ntp_wire_stratum_ok_for_kod_check(STRATUM_PKT_UNSPEC));
+    expect_true("wire stratum 16 rejected before KoD check",
+                !ntp_wire_stratum_ok_for_kod_check(STRATUM_UNSPEC));
+    expect_true("wire stratum 0 not usable as sample after KoD (N49)",
+                !ntp_wire_stratum_usable(STRATUM_PKT_UNSPEC));
+    expect_true("wire stratum 1 usable as sample",
+                ntp_wire_stratum_usable(1));
+    expect_true("wire stratum 15 usable as sample",
+                ntp_wire_stratum_usable(15));
+    expect_true("KoD check uses STRATUM_PKT_UNSPEC not STRATUM_UNSPEC",
+                STRATUM_PKT_UNSPEC != STRATUM_UNSPEC);
 }
 
 static void

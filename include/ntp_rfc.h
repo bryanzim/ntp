@@ -155,12 +155,52 @@ ntp_sym_authip_should_nak(
 
 /*
  * NEWPASS authIP fail (no peer yet) should count as badauth and emit
- * PEVNT_AUTH for parity with the PROCPKT path (N48).
+ * PEVNT_AUTH for parity with the PROCPKT path (N48). Shared by
+ * mobilize/fxmit authIP failures (N50).
  */
 static inline int
 ntp_mobilize_authip_counts_badauth(void)
 {
     return 1;
+}
+
+static inline int
+ntp_authip_fail_counts_badauth(void)
+{
+    return ntp_mobilize_authip_counts_badauth();
+}
+
+/*
+ * NEWPASS reply mode for crypto-NAK / error replies (N52).
+ * RFC 5905 Fig. 1: ACTIVE solicitation → PASSIVE reply.
+ */
+static inline u_char
+ntp_newpass_reply_mode(void)
+{
+    return MODE_PASSIVE;
+}
+
+/*
+ * Wire stratum after KoD classification: usable samples are 1..15 (N49).
+ * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
+ */
+static inline int
+ntp_wire_stratum_usable(
+    u_char pkt_stratum)
+{
+    return ((pkt_stratum != STRATUM_PKT_UNSPEC) &&
+            (pkt_stratum < STRATUM_UNSPEC));
+}
+
+/*
+ * Early unicast filter may admit stratum 0 so KoD can be classified;
+ * reject only stratum >= 16 (N49).
+ */
+static inline int
+ntp_wire_stratum_ok_for_kod_check(
+    u_char pkt_stratum)
+{
+    return (pkt_stratum < STRATUM_UNSPEC);
 }
 
 /*

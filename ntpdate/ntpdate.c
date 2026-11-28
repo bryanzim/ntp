@@ -840,9 +840,12 @@ receive(
         return;
     }
 
-    /* Unicast replies must be MODE_SERVER (N27). */
+    /*
+     * Unicast replies must be MODE_SERVER (N27). Admit wire stratum 0
+     * for KoD classification; reject stratum >= 16 (N49).
+     */
     if ((PKT_MODE(rpkt->li_vn_mode) != MODE_SERVER) ||
-        (rpkt->stratum >= STRATUM_UNSPEC))
+        !ntp_wire_stratum_ok_for_kod_check(rpkt->stratum))
     {
         if (debug)
         {
@@ -968,6 +971,20 @@ receive(
      */
     if (!is_authentic)
     {
+        return;
+    }
+
+    /*
+     * N49: after KoD handling, only wire stratum 1..15 is a usable
+     * sample (same as sntp). Stratum 0 is STRATUM_PKT_UNSPEC.
+     */
+    if (!ntp_wire_stratum_usable(rpkt->stratum))
+    {
+        if (debug)
+        {
+            printf("receive: stratum %d unusable after KoD check\n",
+                   rpkt->stratum);
+        }
         return;
     }
 
