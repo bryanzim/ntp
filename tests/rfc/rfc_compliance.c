@@ -282,19 +282,27 @@ test_ntp_version_acceptable(void)
 static void
 test_basic_mode_skip_state_commit(void)
 {
-    expect_true("TEST2 basic skips state commit",
+    expect_true("TEST2 MODE_SERVER skips state commit",
                 ntp_basic_mode_skip_state_commit(0, MODE_SERVER, TEST2));
-    expect_true("TEST3 basic skips state commit",
+    expect_true("TEST3 MODE_SERVER skips state commit",
                 ntp_basic_mode_skip_state_commit(0, MODE_SERVER, TEST3));
-    expect_true("TEST2|TEST3 basic skips state commit",
-                ntp_basic_mode_skip_state_commit(0, MODE_CLIENT,
+    expect_true("TEST2|TEST3 MODE_SERVER skips state commit",
+                ntp_basic_mode_skip_state_commit(0, MODE_SERVER,
                                                  (u_short)(TEST2 | TEST3)));
-    expect_true("clean basic commits state",
+    expect_true("clean MODE_SERVER commits state",
                 !ntp_basic_mode_skip_state_commit(0, MODE_SERVER, 0));
     expect_true("broadcast TEST2 does not use this gate",
                 !ntp_basic_mode_skip_state_commit(0, MODE_BROADCAST, TEST2));
     expect_true("interleave TEST3 does not use this gate",
                 !ntp_basic_mode_skip_state_commit(1, MODE_SERVER, TEST3));
+    /* N22: symmetric bootstrap must still commit rec/dst. */
+    expect_true("ACTIVE TEST2|TEST3 still commits (N22)",
+                !ntp_basic_mode_skip_state_commit(0, MODE_ACTIVE,
+                                                  (u_short)(TEST2 | TEST3)));
+    expect_true("PASSIVE TEST2 still commits (N22)",
+                !ntp_basic_mode_skip_state_commit(0, MODE_PASSIVE, TEST2));
+    expect_true("MODE_CLIENT packet does not use this gate",
+                !ntp_basic_mode_skip_state_commit(0, MODE_CLIENT, TEST2));
 }
 
 static void

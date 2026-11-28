@@ -263,9 +263,12 @@ ntp_basic_mode_zero_rec(
 }
 
 /*
- * Flash-failed basic-mode packets must not commit peer state
+ * Flash-failed client/server replies must not commit peer state
  * (rec/dst/xmt/ppoll/timelastrec). Spoofed TEST2/TEST3 can otherwise
  * pin ppoll to minpoll (N11).
+ *
+ * Only MODE_SERVER: symmetric ACTIVE/PASSIVE must still commit
+ * rec/dst on zero-org bootstrap packets (N22).
  */
 static inline int
 ntp_basic_mode_skip_state_commit(
@@ -273,8 +276,20 @@ ntp_basic_mode_skip_state_commit(
     u_char hismode,
     u_short flash)
 {
-    return ((flip == 0) && (hismode != MODE_BROADCAST) &&
+    return ((flip == 0) && (hismode == MODE_SERVER) &&
             ((flash & (TEST2 | TEST3)) != 0));
+}
+
+/*
+ * Unsigned RATE KoD may pass auth gates for keyed peers after the
+ * origin has already matched (N23). DENY/RSTR still require a MAC.
+ */
+static inline int
+ntp_allow_unsigned_rate_kod(
+    int kiss_is_rate,
+    int has_mac)
+{
+    return (kiss_is_rate && (has_mac == 0));
 }
 
 /*
