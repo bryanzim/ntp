@@ -52,8 +52,9 @@ struct ctl_proc
 
 /*
  * Authenticated mode-6 request replay cache (RFC 8633 §3.4).
- * Keyed on (keyid, sequence) only — source port is not in the MAC, so
- * including it would allow bypass by replaying from another port.
+ * Keyed on (keyid, sequence, mac_tag) — source port is not in the MAC
+ * (so it is omitted), but the MAC digest tag distinguishes distinct
+ * commands that reuse the same sequence (stock ntpq starts at 0).
  */
 #define CTL_AUTH_REPLAY_SLOTS 64
 #define CTL_AUTH_REPLAY_TTL 300 /* seconds */
@@ -62,13 +63,14 @@ struct ctl_auth_replay_entry
 {
     keyid_t keyid;
     u_short sequence;
+    u_int32 mac_tag;
     u_long when;
     int used;
 };
 
 static struct ctl_auth_replay_entry ctl_auth_replay[CTL_AUTH_REPLAY_SLOTS];
 
-static int ctl_auth_replay_seen(keyid_t, u_short);
+static int ctl_auth_replay_seen(keyid_t, u_short, u_int32);
 
 /*
  * Request processing routines
@@ -870,11 +872,13 @@ void init_control(void)
 /*
  * ctl_auth_replay_seen - return 1 if this authenticated request is a
  * replay of a recent one; otherwise record it and return 0.
+ * mac_tag is the first 4 octets of the MAC digest (after keyid).
  */
 static int
 ctl_auth_replay_seen(
     keyid_t keyid,
-    u_short sequence)
+    u_short sequence,
+    u_int32 mac_tag)
 {
     int i;
     int free_slot = -1;
@@ -902,7 +906,8 @@ ctl_auth_replay_seen(
             continue;
         }
         if ((ctl_auth_replay[i].keyid == keyid) &&
-            (ctl_auth_replay[i].sequence == sequence))
+            (ctl_auth_replay[i].sequence == sequence) &&
+            (ctl_auth_replay[i].mac_tag == mac_tag))
         {
             return 1;
         }
@@ -915,6 +920,7 @@ ctl_auth_replay_seen(
     i = (free_slot >= 0) ? free_slot : oldest;
     ctl_auth_replay[i].keyid = keyid;
     ctl_auth_replay[i].sequence = sequence;
+    ctl_auth_replay[i].mac_tag = mac_tag;
     ctl_auth_replay[i].when = current_time;
     ctl_auth_replay[i].used = 1;
     return 0;
@@ -1278,6 +1284,7 @@ void process_control(
     keyid_t* pkid;
     int properlen;
     size_t maclen;
+    u_int32 mac_tag;
 
     DPRINTF(3, ("in process_control()\n"));
 
@@ -1381,6 +1388,7 @@ void process_control(
 
     properlen = (properlen + 7) & ~7;
     maclen = rbufp->recv_length - properlen;
+    mac_tag = 0;
     if (((rbufp->recv_length & 3) == 0) &&
         (maclen >= MIN_MAC_LEN) && (maclen <= MAX_MAC_LEN) &&
         sys_authenticate)
@@ -1401,6 +1409,9 @@ void process_control(
                              maclen))
         {
             res_authokay = TRUE;
+            /* First 4 octets of digest after keyid. */
+            memcpy(&mac_tag, (char*)pkid + sizeof(keyid_t),
+                   sizeof(mac_tag));
             DPRINTF(3, ("authenticated okay\n"));
         }
         else
@@ -1435,7 +1446,8 @@ void process_control(
                 return;
             }
             if ((cc->flags == AUTH) && res_authokay &&
-                ctl_auth_replay_seen(res_keyid, ntohs(pkt->sequence)))
+                ctl_auth_replay_seen(res_keyid, ntohs(pkt->sequence),
+                                     mac_tag))
             {
                 DPRINTF(2, ("mode 6 AUTH replay key %u seq %u from %s\n",
                             (unsigned)res_keyid,

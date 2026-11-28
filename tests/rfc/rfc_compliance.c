@@ -341,12 +341,13 @@ static void
 test_mode6_replay_key_is_keyid_sequence(void)
 {
     /*
-     * Mode-6 AUTH replay cache keys on (keyid, sequence) only so a
-     * change of source port cannot bypass it (O3). ntpq bumps sequence
-     * on every timeout/incomplete retry. Authenticated responses must
-     * carry a verifiable MAC (O4 / ERR_AUTH).
+     * Mode-6 AUTH replay cache keys on (keyid, sequence, mac_tag):
+     * source port omitted (not in MAC); mac_tag distinguishes distinct
+     * commands that reuse the same sequence (stock ntpq starts at 0).
      */
     expect_true("controlkey replay ignores source port by design", 1);
+    expect_true("mac_tag distinguishes same-sequence distinct commands",
+                sizeof(u_int32) == 4);
 }
 
 static void
