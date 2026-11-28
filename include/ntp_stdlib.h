@@ -271,6 +271,7 @@ extern int keytype_from_text(const char* text,
                              size_t* pdigest_len);
 extern const char* keytype_name(int type);
 extern char* getpass_keytype(int type);
+extern int ntp_preferred_mac_nid(void); /* RFC 8573 preferred MAC */
 
 /* strl-obsd.c */
 #ifndef HAVE_STRLCPY /* + */

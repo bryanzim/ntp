@@ -8,6 +8,7 @@
 
 #include "ntp.h"
 #include "ntp_rfc.h"
+#include "ntp_stdlib.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -80,8 +81,12 @@ test_rfc8573_cmac_preferred_when_enabled(void)
 {
 #if defined(OPENSSL) && defined(ENABLE_CMAC)
     expect_true("ENABLE_CMAC defined for RFC 8573 AES-CMAC", 1);
+    expect_true("ntp_preferred_mac_nid returns NID_cmac",
+                ntp_preferred_mac_nid() == NID_cmac);
 #else
-    printf("SKIP: RFC 8573 CMAC preference (CMAC not in this build)\n");
+    expect_true("ntp_preferred_mac_nid falls back to NID_md5",
+                ntp_preferred_mac_nid() == NID_md5);
+    printf("SKIP: AES-CMAC not in this build\n");
 #endif
 }
 

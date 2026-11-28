@@ -250,9 +250,9 @@ install(TARGETS
     ARCHIVE DESTINATION lib
 )
 
-# RFC / BCP compliance checks (header-level policy + helpers)
+# RFC / BCP compliance checks (policy helpers + preferred MAC)
 enable_testing()
 add_executable(test-rfc-compliance tests/rfc/rfc_compliance.c)
-target_link_libraries(test-rfc-compliance PRIVATE ntp_win32)
+target_link_libraries(test-rfc-compliance PRIVATE libntp)
 set_target_properties(test-rfc-compliance PROPERTIES FOLDER tests)
 add_test(NAME rfc-compliance COMMAND test-rfc-compliance)

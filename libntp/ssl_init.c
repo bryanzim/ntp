@@ -186,6 +186,20 @@ int keytype_from_text(
 
 
 /*
+ * ntp_preferred_mac_nid - RFC 8573 preferred symmetric MAC algorithm.
+ * Returns NID_cmac when AES-128-CMAC is available, else NID_md5.
+ */
+int ntp_preferred_mac_nid(void)
+{
+#if defined(OPENSSL) && defined(ENABLE_CMAC)
+    return NID_cmac;
+#else
+    return NID_md5;
+#endif
+}
+
+
+/*
  * keytype_name		returns OpenSSL short name for digest by NID.
  *
  * Used by ntpq and ntpdc keytype()

@@ -95,7 +95,13 @@ s_char sys_precision; /* local clock precision (log2 s) */
  */
 u_long info_auth_keyid = 0U;
 
-static int info_auth_keytype = NID_md5; /* MD5 */
+/* RFC 8573: prefer AES-128-CMAC when available */
+static int info_auth_keytype =
+#if defined(OPENSSL) && defined(ENABLE_CMAC)
+    NID_cmac;
+#else
+    NID_md5;
+#endif
 static size_t info_auth_hashlen = 16U;  /* MD5 */
 u_long current_time;                    /* needed by authkeys; not used */
 

@@ -416,6 +416,13 @@ int authreadkeys(
                     (u_int)keyno, 8 * (16 - (u_int)len));
         }
 #endif /* OPENSSL && ENABLE_CMAC */
+        /* RFC 8573: MD5 MACs MUST be deprecated */
+        if (NID_md5 == keytype)
+        {
+            msyslog(LOG_WARNING,
+                    "authreadkeys: key %u uses MD5 (deprecated by RFC 8573); prefer AES128CMAC",
+                    (u_int)keyno);
+        }
         next->next = list;
         list = next;
     }

@@ -980,6 +980,24 @@ int gen_md5(
 #endif /* OPENSSL */
 
     str = fheader("MD5key", id, groupname);
+#if defined(OPENSSL) && defined(ENABLE_CMAC)
+    /*
+     * RFC 8573: emit AES-128-CMAC keys first as the preferred MAC.
+     * 128-bit keys encoded as 32 hex characters.
+     */
+    for (i = 1; i <= MD5KEYS; ++i)
+    {
+        RAND_bytes(keystr, 16);
+        for (j = 0; j < 16; ++j)
+        {
+            hexstr[2U * j] = hex[keystr[j] >> 4];
+            hexstr[2U * j + 1] = hex[keystr[j] & 0xf];
+        }
+        hexstr[32U] = '\0';
+        fprintf(str, "%2d AES128CMAC %s  # RFC 8573 preferred MAC\n",
+                i, hexstr);
+    }
+#endif /* OPENSSL && ENABLE_CMAC */
     for (i = 1; i <= MD5KEYS; ++i)
     {
         for (j = 0; j < MD5SIZE; ++j)
@@ -1010,8 +1028,12 @@ int gen_md5(
             md5key[j] = temp;
         }
         md5key[j] = '\0';
-        fprintf(str, "%2d MD5 %s  # MD5 key\n", i,
-                md5key);
+#if defined(OPENSSL) && defined(ENABLE_CMAC)
+        fprintf(str, "%2d MD5 %s  # MD5 key (deprecated by RFC 8573)\n",
+                i + MD5KEYS, md5key);
+#else
+        fprintf(str, "%2d MD5 %s  # MD5 key\n", i, md5key);
+#endif
     }
 #ifdef OPENSSL
     for (i = 1; i <= MD5KEYS; ++i)
@@ -1023,8 +1045,13 @@ int gen_md5(
             hexstr[2U * j + 1] = hex[keystr[j] & 0xf];
         }
         hexstr[2U * MD5SIZE] = '\0';
+#if defined(ENABLE_CMAC)
+        fprintf(str, "%2d SHA1 %s  # SHA1 key\n",
+                i + (2 * MD5KEYS), hexstr);
+#else
         fprintf(str, "%2d SHA1 %s  # SHA1 key\n", i + MD5KEYS,
                 hexstr);
+#endif
     }
 #endif /* OPENSSL */
     fclose(str);
