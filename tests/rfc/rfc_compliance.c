@@ -136,6 +136,13 @@ test_mobilize_keyid_ip_check(void)
     expect_true("KB875424 path uses same AUTH_OK authIP gate (N53)",
                 ntp_fxmit_needs_authip_check(42, 1) &&
                     !ntp_fxmit_needs_authip_check(42, 0));
+    expect_true("ACTIVE solicitation NAK replies PASSIVE (N54)",
+                ntp_sym_nak_reply_mode(MODE_ACTIVE) == MODE_PASSIVE);
+    expect_true("PASSIVE solicitation NAK replies ACTIVE (N54)",
+                ntp_sym_nak_reply_mode(MODE_PASSIVE) == MODE_ACTIVE);
+    expect_true("NEWPASS reply mode matches ACTIVE→PASSIVE helper",
+                ntp_newpass_reply_mode() ==
+                    ntp_sym_nak_reply_mode(MODE_ACTIVE));
 }
 
 static void

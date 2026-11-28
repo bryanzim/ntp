@@ -2595,7 +2595,9 @@ void receive(
         peer->badauth++;
         if (has_mac && ((hismode == MODE_ACTIVE) || (hismode == MODE_PASSIVE)))
         {
-            fast_xmit(rbufp, MODE_ACTIVE, 0, restrict_mask);
+            /* N54: reply mode from hismode (RFC 5905 Fig. 1). */
+            fast_xmit(rbufp, ntp_sym_nak_reply_mode(hismode), 0,
+                      restrict_mask);
         }
         if (peer->flags & FLAG_PREEMPT)
         {
@@ -2629,10 +2631,10 @@ void receive(
         {
             report_event(PEVNT_AUTH, peer, "authIP");
             peer->badauth++;
-            /* N44: match digest-fail crypto-NAK for symmetric peers. */
+            /* N44/N54: match digest-fail crypto-NAK for symmetric peers. */
             if (ntp_sym_authip_should_nak(hismode, has_mac))
             {
-                fast_xmit(rbufp, MODE_ACTIVE,
+                fast_xmit(rbufp, ntp_sym_nak_reply_mode(hismode),
                           ntp_authip_fail_reply_keyid(),
                           restrict_mask);
             }
