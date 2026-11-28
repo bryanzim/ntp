@@ -2508,55 +2508,25 @@ void receive(
     peer->xmt = p_xmt;
 
     /*
-     * Set the peer ppoll to the maximum of the packet ppoll and the
-     * peer minpoll. If a kiss-o'-death, set the peer minpoll to
-     * this maximum and advance the headway to give the sender some
-     * headroom. Very intricate.
-     */
-
-    /* HMS: XXX
-    ** make sure NTP_MINPOLL <= pkt->ppoll <= NTP_MAXPOLL
-    **
-    ** Remember that data minimized or broken implementations
-    ** may send a packet with a 0 ppoll.  How sure are we that
-    ** peer->minpoll is in a valid range?
-    */
-    if (peer->ppoll != max(peer->minpoll, pkt->ppoll))
-    {
-        msyslog(LOG_INFO,
-                "receive: peer->ppoll changing from %d to max(peer->minpoll (%d), pkt->ppoll (%d)) per %s",
-                peer->ppoll, peer->minpoll, pkt->ppoll,
-                stoa(&rbufp->recv_srcadr));
-    }
-    peer->ppoll = max(peer->minpoll, pkt->ppoll);
-
-    /*
-     * Check for any kiss codes. Note this is only used when a server
-     * responds to a client request.
-     *
-     * Note Well: by this time, we've already just used pkt->ppoll...
-     * Harlan thinks that for RATEKISS (at least) we might want to
-     * delay setting peer->ppoll until after we validate pkt->ppoll.
-     *
-     * HMS: Best to make sure we've sanity checked pkt->ppoll already,
-     * and data minimizing and broken folks may send a 0 pkt->ppoll.
+     * Kiss codes first. Do not assign peer->ppoll from pkt->ppoll
+     * before RATE validation/clamp (RFC 8633 §5.4); a rejected or
+     * clamped KoD must not leave a raw packet poll on the peer.
      */
     if (kissCode == RATEKISS)
     {
         u_char kod_poll;
 
-        if ((pkt->ppoll < NTP_MINPOLL) || (pkt->ppoll > NTP_MAXPOLL))
+        /*
+         * RFC 8633 §5.4: validate range then clamp to NTP_MAXKODPOLL.
+         */
+        kod_poll = ntp_rate_kod_peer_poll(pkt->ppoll);
+        if (kod_poll == 0)
         {
             DPRINTF(2, ("Ignoring ppoll %d RATE KoD from %s\n",
                         pkt->ppoll, stoa(&rbufp->recv_srcadr)));
             sys_badlength++;
             return; /* invalid packet poll */
         }
-        /*
-         * RFC 8633 §5.4: do not simply accept an unbounded RATE
-         * poll; clamp to NTP_MAXKODPOLL (13).
-         */
-        kod_poll = ntp_clamp_kod_poll(pkt->ppoll);
         if (kod_poll != pkt->ppoll)
         {
             msyslog(LOG_INFO,
@@ -2567,6 +2537,7 @@ void receive(
         peer->selbroken++; /* Increment the KoD count */
         report_event(PEVNT_RATE, peer, NULL);
         peer->minpoll = kod_poll;
+        peer->ppoll = kod_poll;
         peer->burst = peer->retry = 0;
         peer->throttle = (NTP_SHIFT + 1) * (1 << peer->minpoll);
         poll_update(peer, kod_poll, 0);
@@ -2602,10 +2573,18 @@ void receive(
         return;            /* Drop any other kiss code packets */
     }
 
-
     /*
-     * XXX
+     * Normal packet: set peer ppoll to max(packet ppoll, minpoll).
+     * pkt->ppoll may be 0 for data-minimized clients.
      */
+    if (peer->ppoll != max(peer->minpoll, pkt->ppoll))
+    {
+        msyslog(LOG_INFO,
+                "receive: peer->ppoll changing from %d to max(peer->minpoll (%d), pkt->ppoll (%d)) per %s",
+                peer->ppoll, peer->minpoll, pkt->ppoll,
+                stoa(&rbufp->recv_srcadr));
+    }
+    peer->ppoll = max(peer->minpoll, pkt->ppoll);
 
 
     /*

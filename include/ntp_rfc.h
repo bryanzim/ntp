@@ -45,6 +45,22 @@ ntp_clamp_kod_poll(
 }
 
 /*
+ * RFC 8633 §5.4: effective peer poll for an accepted RATE KoD.
+ * Returns 0 if pkt_ppoll is outside the RFC 5905 range (caller drops).
+ * Do not apply pkt->ppoll to the peer before calling this.
+ */
+static inline u_char
+ntp_rate_kod_peer_poll(
+    u_char pkt_ppoll)
+{
+    if (!ntp_kod_poll_in_range(pkt_ppoll))
+    {
+        return 0;
+    }
+    return ntp_clamp_kod_poll(pkt_ppoll);
+}
+
+/*
  * Zero client-identifying NTP header fields for a mode-3 request.
  * Transmit timestamp is left for the caller (nonce). Aligns with
  * draft-ietf-ntp-data-minimization / modern privacy guidance.

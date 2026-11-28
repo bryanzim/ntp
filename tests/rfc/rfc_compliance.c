@@ -48,6 +48,16 @@ test_rfc8633_kod_poll_clamp(void)
     expect_true("clamp 14 to 13", ntp_clamp_kod_poll(14) == NTP_MAXKODPOLL);
     expect_true("clamp 17 to 13", ntp_clamp_kod_poll(17) == NTP_MAXKODPOLL);
     expect_true("NTP_MAXKODPOLL is 13", NTP_MAXKODPOLL == 13);
+    expect_true("RATE effective poll rejects 0",
+                ntp_rate_kod_peer_poll(0) == 0);
+    expect_true("RATE effective poll rejects 2",
+                ntp_rate_kod_peer_poll(2) == 0);
+    expect_true("RATE effective poll rejects 18",
+                ntp_rate_kod_peer_poll(18) == 0);
+    expect_true("RATE effective poll keeps 10",
+                ntp_rate_kod_peer_poll(10) == 10);
+    expect_true("RATE effective poll clamps 17 to 13",
+                ntp_rate_kod_peer_poll(17) == NTP_MAXKODPOLL);
 }
 
 static void
