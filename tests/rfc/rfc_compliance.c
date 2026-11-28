@@ -179,6 +179,8 @@ test_mobilize_keyid_ip_check(void)
                 ntp_mode7_req_ack_fmt_counts_badlength());
     expect_true("mode-6 WRITEVAR honors RES_NOMODIFY (N80)",
                 ntp_mode6_writevar_honors_nomodify());
+    expect_true("mode-7 handler FMT logs at INFO (N79)",
+                ntp_mode7_handler_fmt_log_info());
     expect_true("NEWPASS authIP logs with source address (N51)",
                 ntp_authip_fail_log_with_source());
     expect_true("fxmit/mobilize authIP also log with source (N55)",

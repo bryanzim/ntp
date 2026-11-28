@@ -89,6 +89,7 @@ static const struct req_proc univ_codes[] = {
 };
 
 static void req_ack(sockaddr_u*, endpt*, struct req_pkt*, int);
+static int mode7_handler_fmt_log_pri(void);
 static void* prepare_pkt(sockaddr_u*, endpt*,
                          struct req_pkt*, size_t);
 static void* more_pkt(void);
@@ -329,6 +330,25 @@ priv_auth_replay_seen(
     priv_auth_replay[i].when = current_time;
     priv_auth_replay[i].used = 1;
     return 0;
+}
+
+
+/*
+ * N79: rate-limited priority for handler INFO_ERR_FMT syslog.
+ * Shared timer so one noisy handler cannot flood LOG_ERR.
+ */
+static int
+mode7_handler_fmt_log_pri(void)
+{
+    static u_long mode7_handler_fmt_last_log;
+
+    if (!ntp_authip_log_allow(current_time, mode7_handler_fmt_last_log,
+                              ntp_authip_log_interval()))
+    {
+        return -1;
+    }
+    mode7_handler_fmt_last_log = current_time;
+    return ntp_mode7_handler_fmt_log_info() ? LOG_INFO : LOG_ERR;
 }
 
 
@@ -2021,7 +2041,12 @@ setclr_flags(
 
     if (INFO_NITEMS(inpkt->err_nitems) > 1)
     {
-        msyslog(LOG_ERR, "setclr_flags: err_nitems > 1");
+        int pri = mode7_handler_fmt_log_pri();
+
+        if (pri >= 0)
+        {
+            msyslog(pri, "setclr_flags: err_nitems > 1");
+        }
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -2033,11 +2058,16 @@ setclr_flags(
                   SYS_FLAG_NTP | SYS_FLAG_KERNEL | SYS_FLAG_MONITOR |
                   SYS_FLAG_FILEGEN | SYS_FLAG_AUTH | SYS_FLAG_CAL))
     {
-        msyslog(LOG_ERR, "setclr_flags: extra flags: %#x",
-                flags & ~(SYS_FLAG_BCLIENT | SYS_FLAG_PPS |
-                          SYS_FLAG_NTP | SYS_FLAG_KERNEL |
-                          SYS_FLAG_MONITOR | SYS_FLAG_FILEGEN |
-                          SYS_FLAG_AUTH | SYS_FLAG_CAL));
+        int pri = mode7_handler_fmt_log_pri();
+
+        if (pri >= 0)
+        {
+            msyslog(pri, "setclr_flags: extra flags: %#x",
+                    flags & ~(SYS_FLAG_BCLIENT | SYS_FLAG_PPS |
+                              SYS_FLAG_NTP | SYS_FLAG_KERNEL |
+                              SYS_FLAG_MONITOR | SYS_FLAG_FILEGEN |
+                              SYS_FLAG_AUTH | SYS_FLAG_CAL));
+        }
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -2383,7 +2413,12 @@ do_restrict(
 
     if (bad)
     {
-        msyslog(LOG_ERR, "%s: bad = 0x%x", __func__, bad);
+        int pri = mode7_handler_fmt_log_pri();
+
+        if (pri >= 0)
+        {
+            msyslog(pri, "%s: bad = 0x%x", __func__, bad);
+        }
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -2483,7 +2518,12 @@ reset_stats(
 
     if (INFO_NITEMS(inpkt->err_nitems) > 1)
     {
-        msyslog(LOG_ERR, "reset_stats: err_nitems > 1");
+        int pri = mode7_handler_fmt_log_pri();
+
+        if (pri >= 0)
+        {
+            msyslog(pri, "reset_stats: err_nitems > 1");
+        }
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -2493,8 +2533,13 @@ reset_stats(
 
     if (flags & ~RESET_ALLFLAGS)
     {
-        msyslog(LOG_ERR, "reset_stats: reset leaves %#lx",
-                flags & ~RESET_ALLFLAGS);
+        int pri = mode7_handler_fmt_log_pri();
+
+        if (pri >= 0)
+        {
+            msyslog(pri, "reset_stats: reset leaves %#lx",
+                    flags & ~RESET_ALLFLAGS);
+        }
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -2845,7 +2890,12 @@ do_setclr_trap(
      */
     if (INFO_NITEMS(inpkt->err_nitems) > 1)
     {
-        msyslog(LOG_ERR, "do_setclr_trap: err_nitems > 1");
+        int pri = mode7_handler_fmt_log_pri();
+
+        if (pri >= 0)
+        {
+            msyslog(pri, "do_setclr_trap: err_nitems > 1");
+        }
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -2933,8 +2983,13 @@ set_keyid_checked(
     /* restrict ourselves to one item only */
     if (INFO_NITEMS(inpkt->err_nitems) > 1)
     {
-        msyslog(LOG_ERR, "set_keyid_checked[%s]: err_nitems > 1",
-                what);
+        int pri = mode7_handler_fmt_log_pri();
+
+        if (pri >= 0)
+        {
+            msyslog(pri, "set_keyid_checked[%s]: err_nitems > 1",
+                    what);
+        }
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -3217,9 +3272,16 @@ set_clock_fudge(
                 (CLK_HAVEFLAG1 | CLK_HAVEFLAG2 | CLK_HAVEFLAG3 | CLK_HAVEFLAG4);
             break;
         default:
-            msyslog(LOG_ERR, "set_clock_fudge: default!");
+        {
+            int pri = mode7_handler_fmt_log_pri();
+
+            if (pri >= 0)
+            {
+                msyslog(pri, "set_clock_fudge: default!");
+            }
             req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
             return;
+        }
         }
 
         refclock_control(&addr, &clock_stat, (struct refclockstat*)0);
