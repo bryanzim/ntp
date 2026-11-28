@@ -4,9 +4,15 @@ RFC / BCP compliance tests
 test-rfc-compliance (CMake target) checks policy helpers and build
 posture against:
 
+  RFC 5905  DENY/RSTR demobilize policy, ppoll acceptance, poll range
+  RFC 7822  Extension-field minimum lengths (16 / 28) and MAC framing
   RFC 8573  AES-CMAC preferred; MD5 deprecated for MACs
-  RFC 8633  RATE KoD poll clamp, default restrict bits, source count
+  RFC 8633  RATE KoD poll clamp, default restrict + source template,
+            Autokey off by default, source-count constant, limited/kod
+            omitted from the A.2 sample default
   RFC 8915  NTS is not implemented (NTP_HAVE_NTS == 0)
+
+Client header data-minimization helpers are covered as well.
 
 These tests do not implement Network Time Security. Adding RFC 8915
 NTS is a separate project (NTS-KE over TLS plus NTP extension fields).

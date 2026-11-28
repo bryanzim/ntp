@@ -178,11 +178,43 @@ test_rfc7822_extension_field_lengths(void)
                 !ntp_ef_len_valid(18U, 0));
 }
 
+static void
+test_rfc7822_mac_framing_constants(void)
+{
+    /* RFC 7822 §7.5.1.3: legacy MAC is 20 or 24 octets (plus crypto-NAK 4). */
+    expect_true("MIN_MAC_LEN is crypto-NAK size", MIN_MAC_LEN == 4U);
+    expect_true("MAX_MAC_LEN allows 24-octet MAC", MAX_MAC_LEN == 24U);
+    expect_true("header without MAC is 48 octets", LEN_PKT_NOMAC == 48);
+}
+
+static void
+test_rfc8633_bcp_default_omits_limited_kod(void)
+{
+    /*
+     * RFC 8633 A.2 sample does not include limited/kod; operators may
+     * add them. Keep the compiled default aligned with the sample.
+     */
+    expect_true("RES_BCP_DEFAULT omits RES_LIMITED",
+                (RES_BCP_DEFAULT & RES_LIMITED) == 0);
+    expect_true("RES_BCP_DEFAULT omits RES_KOD",
+                (RES_BCP_DEFAULT & RES_KOD) == 0);
+}
+
+static void
+test_rfc5905_poll_range_constants(void)
+{
+    expect_true("NTP_MINPOLL is 3", NTP_MINPOLL == 3);
+    expect_true("NTP_MAXPOLL is 17", NTP_MAXPOLL == 17);
+    expect_true("NTP_MAXKODPOLL below NTP_MAXPOLL",
+                NTP_MAXKODPOLL < NTP_MAXPOLL);
+}
+
 int main(void)
 {
     printf("RFC compliance checks\n");
     test_rfc8633_kod_poll_clamp();
     test_rfc8633_default_restrict_bits();
+    test_rfc8633_bcp_default_omits_limited_kod();
     test_rfc8633_min_sources();
     test_rfc8915_nts_not_claimed();
     test_rfc8573_cmac_preferred_when_enabled();
@@ -190,7 +222,9 @@ int main(void)
     test_rfc8633_autokey_disabled_policy();
     test_rfc5905_deny_rstr_demobilize_policy();
     test_rfc5905_ppoll_acceptable();
+    test_rfc5905_poll_range_constants();
     test_rfc7822_extension_field_lengths();
+    test_rfc7822_mac_framing_constants();
 
     if (failures)
     {
