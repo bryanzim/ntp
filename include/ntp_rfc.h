@@ -44,4 +44,27 @@ ntp_clamp_kod_poll(
     return ppoll;
 }
 
+/*
+ * Zero client-identifying NTP header fields for a mode-3 request.
+ * Transmit timestamp is left for the caller (nonce). Aligns with
+ * draft-ietf-ntp-data-minimization / modern privacy guidance.
+ */
+static inline void
+ntp_minimize_client_header(
+    struct pkt* pkt,
+    u_char version,
+    u_char ppoll)
+{
+    pkt->li_vn_mode = PKT_LI_VN_MODE(LEAP_NOWARNING, version, MODE_CLIENT);
+    pkt->stratum = STRATUM_PKT_UNSPEC;
+    pkt->ppoll = ppoll;
+    pkt->precision = 0;
+    pkt->rootdelay = 0;
+    pkt->rootdisp = 0;
+    pkt->refid = 0;
+    L_CLR(&pkt->reftime);
+    L_CLR(&pkt->org);
+    L_CLR(&pkt->rec);
+}
+
 #endif /* NTP_RFC_H */

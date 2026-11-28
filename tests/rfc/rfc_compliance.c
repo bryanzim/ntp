@@ -91,6 +91,29 @@ test_rfc8573_cmac_preferred_when_enabled(void)
 }
 
 static void
+test_client_data_minimization(void)
+{
+    struct pkt pkt;
+
+    memset(&pkt, 0xa5, sizeof(pkt));
+    ntp_minimize_client_header(&pkt, NTP_VERSION, 6);
+    expect_true("minimized client mode is MODE_CLIENT",
+                PKT_MODE(pkt.li_vn_mode) == MODE_CLIENT);
+    expect_true("minimized client LI is 0",
+                PKT_LEAP(pkt.li_vn_mode) == LEAP_NOWARNING);
+    expect_true("minimized stratum is 0", pkt.stratum == 0);
+    expect_true("minimized precision is 0", pkt.precision == 0);
+    expect_true("minimized rootdelay is 0", pkt.rootdelay == 0);
+    expect_true("minimized rootdisp is 0", pkt.rootdisp == 0);
+    expect_true("minimized refid is 0", pkt.refid == 0);
+    expect_true("minimized reftime is 0", L_ISZERO(&pkt.reftime));
+    expect_true("minimized org is 0", L_ISZERO(&pkt.org));
+    expect_true("minimized rec is 0", L_ISZERO(&pkt.rec));
+    expect_true("minimized poll preserved", pkt.ppoll == 6);
+}
+
+
+static void
 test_rfc8633_autokey_disabled_policy(void)
 {
 #ifdef AUTOKEY
@@ -112,6 +135,7 @@ int main(void)
     test_rfc8633_min_sources();
     test_rfc8915_nts_not_claimed();
     test_rfc8573_cmac_preferred_when_enabled();
+    test_client_data_minimization();
     test_rfc8633_autokey_disabled_policy();
 
     if (failures)

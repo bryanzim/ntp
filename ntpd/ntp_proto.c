@@ -4661,18 +4661,31 @@ peer_xmit(
     { /* can't send */
         return;
     }
-    xpkt.li_vn_mode = PKT_LI_VN_MODE(sys_leap, peer->version,
-                                     peer->hmode);
-    xpkt.stratum = STRATUM_TO_PKT(sys_stratum);
-    xpkt.ppoll = peer->hpoll;
-    xpkt.precision = sys_precision;
-    xpkt.refid = sys_refid;
-    xpkt.rootdelay = HTONS_FP(DTOFP(sys_rootdelay));
-    xpkt.rootdisp = HTONS_FP(DTOUFP(sys_rootdisp));
-    /* Use sys_reftime for peer exchanges */
-    HTONL_FP(&sys_reftime, &xpkt.reftime);
-    HTONL_FP(&peer->rec, &xpkt.org);
-    HTONL_FP(&peer->dst, &xpkt.rec);
+    /*
+     * Client (mode 3) basic-mode packets omit system state that is
+     * unused by servers and that can fingerprint the client
+     * (draft-ietf-ntp-data-minimization). Symmetric/broadcast and
+     * interleaved client still send the classic header.
+     */
+    if ((MODE_CLIENT == peer->hmode) && (0 == peer->flip))
+    {
+        ntp_minimize_client_header(&xpkt, peer->version, peer->hpoll);
+    }
+    else
+    {
+        xpkt.li_vn_mode = PKT_LI_VN_MODE(sys_leap, peer->version,
+                                         peer->hmode);
+        xpkt.stratum = STRATUM_TO_PKT(sys_stratum);
+        xpkt.ppoll = peer->hpoll;
+        xpkt.precision = sys_precision;
+        xpkt.refid = sys_refid;
+        xpkt.rootdelay = HTONS_FP(DTOFP(sys_rootdelay));
+        xpkt.rootdisp = HTONS_FP(DTOUFP(sys_rootdisp));
+        /* Use sys_reftime for peer exchanges */
+        HTONL_FP(&sys_reftime, &xpkt.reftime);
+        HTONL_FP(&peer->rec, &xpkt.org);
+        HTONL_FP(&peer->dst, &xpkt.rec);
+    }
 
     /*
      * If the received packet contains a MAC, the transmitted packet
