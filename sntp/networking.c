@@ -251,6 +251,35 @@ int process_pkt(
                 PKT_MODE(rpkt->li_vn_mode), rpkt->stratum);
         return SERVER_UNUSEABLE;
     }
+
+    /*
+     * RFC 8633 §5.4: accept KoD only with a valid origin timestamp.
+     * Check org before classifying DENY/RSTR/RATE so forged KoD cannot
+     * poison the persistent database.
+     */
+    if (MODE_BROADCAST != mode)
+    {
+        if ((NULL == spkt) || L_ISZERO(&spkt->xmt) ||
+            L_ISZERO(&rpkt->org) || !L_ISEQU(&rpkt->org, &spkt->xmt))
+        {
+            NTOHL_FP(&rpkt->org, &resp_org);
+            if (spkt != NULL)
+            {
+                NTOHL_FP(&spkt->xmt, &sent_xmt);
+            }
+            else
+            {
+                ZERO(sent_xmt);
+            }
+            msyslog(LOG_ERR,
+                    "%s response org expected to match sent xmt",
+                    stoa(sender));
+            msyslog(LOG_ERR, "resp org: %s", prettydate(&resp_org));
+            msyslog(LOG_ERR, "sent xmt: %s", prettydate(&sent_xmt));
+            return PACKET_UNUSEABLE;
+        }
+    }
+
     /* Stratum is unspecified (0) check what's going on */
     if (STRATUM_PKT_UNSPEC == rpkt->stratum)
     {
@@ -291,25 +320,9 @@ int process_pkt(
         return SERVER_UNUSEABLE;
     }
 
-    /*
-     * Decode the org timestamp and make sure we're getting a response
-     * to our last request, but only if we're not in broadcast mode.
-     */
     if (MODE_BROADCAST == mode)
     {
         return pkt_len;
-    }
-
-    if (!L_ISEQU(&rpkt->org, &spkt->xmt))
-    {
-        NTOHL_FP(&rpkt->org, &resp_org);
-        NTOHL_FP(&spkt->xmt, &sent_xmt);
-        msyslog(LOG_ERR,
-                "%s response org expected to match sent xmt",
-                stoa(sender));
-        msyslog(LOG_ERR, "resp org: %s", prettydate(&resp_org));
-        msyslog(LOG_ERR, "sent xmt: %s", prettydate(&sent_xmt));
-        return PACKET_UNUSEABLE;
     }
 
     return pkt_len;

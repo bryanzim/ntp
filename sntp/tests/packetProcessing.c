@@ -29,6 +29,7 @@ void test_ServerVersionTooNew(void);
 void test_NonWantedMode(void);
 void test_KoDRate(void);
 void test_KoDDeny(void);
+void test_KoDDenyRejectedWithoutOrigin(void);
 void test_RejectUnsyncedServer(void);
 void test_RejectWrongResponseServerMode(void);
 void test_AcceptNoSentPacketBroadcastMode(void);
@@ -343,6 +344,25 @@ void test_KoDDeny(void)
     memcpy(&testpkt.p.refid, "DENY", 4);
 
     TEST_ASSERT_EQUAL(KOD_DEMOBILIZE,
+                      process_pkt(&testpkt.p, &testsock, LEN_PKT_NOMAC,
+                                  MODE_SERVER, &testspkt.p, "UnitTest"));
+}
+
+
+void test_KoDDenyRejectedWithoutOrigin(void)
+{
+    l_fp tmp;
+
+    TEST_ASSERT_FALSE(ENABLED_OPT(AUTHENTICATION));
+
+    testpkt.p.stratum = STRATUM_PKT_UNSPEC;
+    memcpy(&testpkt.p.refid, "DENY", 4);
+    /* Forged KoD: org does not match our sent xmt (RFC 8633 §5.4). */
+    tmp.l_ui = 9999U;
+    tmp.l_uf = 0U;
+    HTONL_FP(&tmp, &testpkt.p.org);
+
+    TEST_ASSERT_EQUAL(PACKET_UNUSEABLE,
                       process_pkt(&testpkt.p, &testsock, LEN_PKT_NOMAC,
                                   MODE_SERVER, &testspkt.p, "UnitTest"));
 }
