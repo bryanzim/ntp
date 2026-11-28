@@ -32,6 +32,8 @@ void test_KoDDeny(void);
 void test_KoDDenyRejectedWithoutOrigin(void);
 void test_KoDDenyRejectedInconsistentTimestamps(void);
 void test_RejectUnsyncedServer(void);
+void test_RejectStratumZeroNonKoD(void);
+void test_RejectZeroServerTimestamps(void);
 void test_RejectWrongResponseServerMode(void);
 void test_AcceptNoSentPacketBroadcastMode(void);
 void test_CorrectUnauthenticatedPacket(void);
@@ -109,6 +111,7 @@ void setUp(void)
 
     /* Set the origin timestamp of the received packet to the
      * same value as the transmit timestamp of the sent packet.
+     * Also give the server reply nonzero rec/xmt (RFC 5905 sanity).
      */
     l_fp tmp;
     tmp.l_ui = 1000U;
@@ -116,6 +119,10 @@ void setUp(void)
 
     HTONL_FP(&tmp, &testpkt.p.org);
     HTONL_FP(&tmp, &testspkt.p.xmt);
+    tmp.l_ui = 2000U;
+    HTONL_FP(&tmp, &testpkt.p.rec);
+    tmp.l_ui = 3000U;
+    HTONL_FP(&tmp, &testpkt.p.xmt);
 }
 
 
@@ -411,6 +418,33 @@ void test_RejectUnsyncedServer(void)
                                           MODE_SERVER);
 
     TEST_ASSERT_EQUAL(SERVER_UNUSEABLE,
+                      process_pkt(&testpkt.p, &testsock, LEN_PKT_NOMAC,
+                                  MODE_SERVER, &testspkt.p, "UnitTest"));
+}
+
+
+void test_RejectStratumZeroNonKoD(void)
+{
+    TEST_ASSERT_FALSE(ENABLED_OPT(AUTHENTICATION));
+
+    /* Synced LI but stratum 0 and no kiss code → unusable. */
+    testpkt.p.stratum = STRATUM_PKT_UNSPEC;
+    testpkt.p.refid = 0;
+
+    TEST_ASSERT_EQUAL(SERVER_UNUSEABLE,
+                      process_pkt(&testpkt.p, &testsock, LEN_PKT_NOMAC,
+                                  MODE_SERVER, &testspkt.p, "UnitTest"));
+}
+
+
+void test_RejectZeroServerTimestamps(void)
+{
+    TEST_ASSERT_FALSE(ENABLED_OPT(AUTHENTICATION));
+
+    L_CLR(&testpkt.p.rec);
+    L_CLR(&testpkt.p.xmt);
+
+    TEST_ASSERT_EQUAL(PACKET_UNUSEABLE,
                       process_pkt(&testpkt.p, &testsock, LEN_PKT_NOMAC,
                                   MODE_SERVER, &testspkt.p, "UnitTest"));
 }

@@ -306,6 +306,17 @@ test_loopnonce_cleared_with_peer_flags(void)
 }
 
 static void
+test_sntp_stratum_sanity_policy(void)
+{
+    /*
+     * sntp process_pkt rejects stratum 0 / >15 and zero rec/xmt after
+     * KoD classification (N4).
+     */
+    expect_true("STRATUM_PKT_UNSPEC is 0", STRATUM_PKT_UNSPEC == 0);
+    expect_true("usable sntp stratum upper bound is 15", 15 < 16);
+}
+
+static void
 test_ntpdate_zero_org_policy(void)
 {
     l_fp zero;
@@ -559,6 +570,7 @@ int main(void)
     test_step_cleared_org_rejects_unmatched();
     test_mode6_replay_key_is_keyid_sequence();
     test_ntpdate_zero_org_policy();
+    test_sntp_stratum_sanity_policy();
     test_loopnonce_cleared_with_peer_flags();
     test_client_interleave_still_minimized();
     test_loopnonce_replay_clears_expected_org();

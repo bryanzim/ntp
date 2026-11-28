@@ -323,6 +323,26 @@ int process_pkt(
         return SERVER_UNUSEABLE;
     }
 
+    /*
+     * RFC 5905 sanity: stratum 1..15, nonzero rec/xmt (TEST3-ish).
+     * Stratum 0 without a recognized KoD above is not usable.
+     */
+    if ((rpkt->stratum == STRATUM_PKT_UNSPEC) ||
+        (rpkt->stratum > 15))
+    {
+        msyslog(LOG_ERR,
+                "%s: %s stratum %u unusable",
+                func_name, stoa(sender), (unsigned)rpkt->stratum);
+        return SERVER_UNUSEABLE;
+    }
+    if (L_ISZERO(&rpkt->rec) || L_ISZERO(&rpkt->xmt))
+    {
+        msyslog(LOG_ERR,
+                "%s: %s has zero rec or xmt timestamp",
+                func_name, stoa(sender));
+        return PACKET_UNUSEABLE;
+    }
+
     if (MODE_BROADCAST == mode)
     {
         return pkt_len;
