@@ -7,6 +7,7 @@
 
 #include "ntp_control.h"
 #include "ntp_lists.h"
+#include "ntp_rfc.h"
 #include "ntp_stdlib.h"
 #include "ntpd.h"
 
@@ -1297,7 +1298,8 @@ findmanycastpeer(
         if (MDF_SOLICIT_MASK & peer->cast_flags)
         {
             NTOHL_FP(&pkt->org, &p_org);
-            if (L_ISEQU(&p_org, peer_expected_org(peer)))
+            /* Require nonzero org on both sides (N12). */
+            if (ntp_org_match_nonzero(&p_org, peer_expected_org(peer)))
             {
                 break;
             }

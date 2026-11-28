@@ -535,8 +535,10 @@ test_peer_expected_org_pool_match(void)
     struct peer peer;
     l_fp local_t1;
     l_fp wire_nonce;
+    l_fp zero;
 
     memset(&peer, 0, sizeof(peer));
+    ZERO(zero);
     local_t1.l_ui = 0x01020304U;
     local_t1.l_uf = 0x05060708U;
     wire_nonce.l_ui = 0xdeadbeefU;
@@ -553,6 +555,12 @@ test_peer_expected_org_pool_match(void)
                 L_ISEQU(peer_expected_org(&peer), &wire_nonce));
     expect_true("pool LOOPNONCE expected org is not local T1",
                 !L_ISEQU(peer_expected_org(&peer), &local_t1));
+    expect_true("nonzero org matches expected",
+                ntp_org_match_nonzero(&wire_nonce, peer_expected_org(&peer)));
+    expect_true("zero org does not match zero expected (N12)",
+                !ntp_org_match_nonzero(&zero, &zero));
+    expect_true("zero org does not match nonzero expected",
+                !ntp_org_match_nonzero(&zero, &wire_nonce));
 }
 
 
