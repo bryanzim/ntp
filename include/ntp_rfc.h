@@ -108,9 +108,10 @@ ntp_mobilize_keyid_needs_ip_check(
 }
 
 /*
- * Apply authIP only for a verified symmetric MAC (N34). MS-SNTP
+ * Apply authIP only for a verified symmetric MAC (N34/N47). MS-SNTP
  * (AUTH_NONE with RES_MSSNTP) and crypto-NAK paths must not be gated.
  * auth_ok: nonzero when is_authentic == AUTH_OK.
+ * Used for fxmit replies and mobilize (NEWPASS/MANYCAST/NEWBCL).
  */
 static inline int
 ntp_fxmit_needs_authip_check(
@@ -118,6 +119,15 @@ ntp_fxmit_needs_authip_check(
     int auth_ok)
 {
     return (auth_ok && ntp_mobilize_keyid_needs_ip_check(keyid));
+}
+
+/* Alias: mobilize paths share the AUTH_OK gate (N47). */
+static inline int
+ntp_mobilize_needs_authip_check(
+    keyid_t keyid,
+    int auth_ok)
+{
+    return ntp_fxmit_needs_authip_check(keyid, auth_ok);
 }
 
 /*

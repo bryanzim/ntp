@@ -1668,7 +1668,9 @@ void receive(
             sys_declined++;
             return; /* no help */
         }
-        if (ntp_mobilize_keyid_needs_ip_check(skeyid) &&
+        /* N47: authIP only for verified MAC (parity with N34 fxmit). */
+        if (ntp_mobilize_needs_authip_check(skeyid,
+                                            (is_authentic == AUTH_OK)) &&
             !authistrustedip(skeyid, &rbufp->recv_srcadr))
         {
             DPRINTF(2, ("receive: AM_MANYCAST drop: authIP\n"));
@@ -1789,8 +1791,9 @@ void receive(
         {
             match_ep = NULL;
         }
-        /* N36: refuse broadcast mobilize with untrusted key IP. */
-        if (ntp_mobilize_keyid_needs_ip_check(skeyid) &&
+        /* N36/N47: refuse broadcast mobilize for untrusted verified key. */
+        if (ntp_mobilize_needs_authip_check(skeyid,
+                                            (is_authentic == AUTH_OK)) &&
             !authistrustedip(skeyid, &rbufp->recv_srcadr))
         {
             DPRINTF(2, ("receive: AM_NEWBCL drop: authIP\n"));
@@ -1976,7 +1979,9 @@ void receive(
          * Mobilize a symmetric passive association, if we won't
          * exceed the ippeerlimit.
          */
-        if (ntp_mobilize_keyid_needs_ip_check(skeyid) &&
+        /* N47: authIP only for verified MAC (parity with N34 fxmit). */
+        if (ntp_mobilize_needs_authip_check(skeyid,
+                                            (is_authentic == AUTH_OK)) &&
             !authistrustedip(skeyid, &rbufp->recv_srcadr))
         {
             /*

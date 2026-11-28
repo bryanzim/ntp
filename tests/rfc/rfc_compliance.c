@@ -113,6 +113,13 @@ test_mobilize_keyid_ip_check(void)
     /* N46: AM_NEWPASS sees MODE_ACTIVE solicitation. */
     expect_true("NEWPASS ACTIVE authIP NAKs when MAC present (N46)",
                 ntp_sym_authip_should_nak(MODE_ACTIVE, 20));
+    expect_true("mobilize authIP only when AUTH_OK (N47)",
+                ntp_mobilize_needs_authip_check(42, 1));
+    expect_true("mobilize skips authIP when not AUTH_OK (N47)",
+                !ntp_mobilize_needs_authip_check(42, 0));
+    expect_true("mobilize authIP matches fxmit gate (N47)",
+                ntp_mobilize_needs_authip_check(1000, 1) ==
+                    ntp_fxmit_needs_authip_check(1000, 1));
 }
 
 static void
