@@ -492,8 +492,12 @@ peer_expected_org(
 
 /*
  * Expected origin for KoD / crypto-NAK validation across basic and
- * interleaved modes (RFC 5905 §8). flip>0 uses borg; flip<0 uses aorg;
- * flip==0 uses peer_expected_org().
+ * interleaved modes (RFC 5905 §8).
+ *
+ * peer_xmit sends borg when flip>0 (then toggles to -1) and aorg when
+ * flip<0 (then toggles to +1). At receive time the flip has already
+ * toggled, so flip>0 expects aorg and flip<0 expects borg. flip==0
+ * uses peer_expected_org().
  */
 static inline const l_fp*
 peer_kod_expected_org(
@@ -501,11 +505,11 @@ peer_kod_expected_org(
 {
     if (peer->flip > 0)
     {
-        return &peer->borg;
+        return &peer->aorg;
     }
     if (peer->flip < 0)
     {
-        return &peer->aorg;
+        return &peer->borg;
     }
     return peer_expected_org(peer);
 }

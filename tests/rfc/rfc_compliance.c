@@ -380,14 +380,26 @@ test_peer_kod_expected_org_all_flips(void)
                 L_ISEQU(peer_kod_expected_org(&peer), &nonce));
 
     peer.flags = 0;
+    /*
+     * Simulate peer_xmit: flip+1 sends borg then toggles to -1.
+     * Receive with flip=-1 must expect the wire value (borg).
+     */
     peer.flip = 1;
-    expect_true("KoD flip 1 uses borg",
-                L_ISEQU(peer_kod_expected_org(&peer), &borg));
-
+    /* after xmit toggle: */
     peer.flip = -1;
-    expect_true("KoD flip -1 uses aorg (must not skip)",
+    expect_true("after flip+1 xmit, receive flip-1 expects borg",
+                L_ISEQU(peer_kod_expected_org(&peer), &borg));
+    expect_true("after flip+1 xmit, receive flip-1 is not aorg",
+                !L_ISEQU(peer_kod_expected_org(&peer), &aorg));
+
+    /*
+     * flip-1 sends aorg then toggles to +1; receive expects aorg.
+     */
+    peer.flip = -1;
+    peer.flip = 1;
+    expect_true("after flip-1 xmit, receive flip+1 expects aorg",
                 L_ISEQU(peer_kod_expected_org(&peer), &aorg));
-    expect_true("KoD flip -1 is not borg",
+    expect_true("after flip-1 xmit, receive flip+1 is not borg",
                 !L_ISEQU(peer_kod_expected_org(&peer), &borg));
 }
 
