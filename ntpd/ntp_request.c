@@ -640,6 +640,11 @@ void process_private(
             if (!mod_okay)
             {
                 sys_restricted++;
+                NLOG(NLOG_SYSINFO)
+                msyslog(LOG_NOTICE,
+                        "mode7: request from %s rejected due to"
+                        " nomodify restriction",
+                        ntoa(srcadr));
             }
             req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
             return;
@@ -673,6 +678,22 @@ void process_private(
             req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
             return;
         }
+    }
+
+    /*
+     * RES_NOMODIFY still blocks modify ops when authenticate is off
+     * (the auth block above is skipped in that case).
+     */
+    if (proc->needs_auth && !sys_authenticate && !mod_okay)
+    {
+        sys_restricted++;
+        NLOG(NLOG_SYSINFO)
+        msyslog(LOG_NOTICE,
+                "mode7: request from %s rejected due to"
+                " nomodify restriction",
+                ntoa(srcadr));
+        req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
+        return;
     }
 
     DPRINTF(3, ("process_private: all okay, into handler\n"));
@@ -2601,6 +2622,25 @@ do_setclr_trap(
 
     if (set)
     {
+        r4addr r4a;
+
+        /*
+         * RES_NOTRAP blocks ADD_TRAP (mode-6 SETTRAP parity).
+         * CLR_TRAP stays allowed under RES_NOTRAP alone.
+         */
+        ZERO(r4a);
+        restrictions(srcadr, &r4a);
+        if (r4a.rflags & RES_NOTRAP)
+        {
+            sys_restricted++;
+            NLOG(NLOG_SYSINFO)
+            msyslog(LOG_NOTICE,
+                    "mode7: ADD_TRAP from %s rejected due to"
+                    " notrap restriction",
+                    ntoa(srcadr));
+            req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
+            return;
+        }
         res = ctlsettrap(&laddr, linter, 0,
                          INFO_VERSION(inpkt->rm_vn_mode));
     }
