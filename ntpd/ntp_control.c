@@ -5434,11 +5434,23 @@ set_trap(
     int traptype;
 
     /*
-     * See if this guy is allowed
+     * See if this guy is allowed.
+     * N82: RES_NOMODIFY also blocks SETTRAP (mode-7 trap parity).
      */
     if (restrict_mask & RES_NOTRAP)
     {
         ctl_error(CERR_PERMISSION);
+        return;
+    }
+    if (ntp_mode6_settrap_honors_nomodify() &&
+        (RES_NOMODIFY & restrict_mask))
+    {
+        ctl_error(CERR_PERMISSION);
+        NLOG(NLOG_SYSINFO)
+        msyslog(LOG_NOTICE,
+                "settrap from %s rejected due to nomodify restriction",
+                stoa(&rbufp->recv_srcadr));
+        sys_restricted++;
         return;
     }
 
