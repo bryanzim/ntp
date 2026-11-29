@@ -159,7 +159,11 @@ get_ostime(
         exit(1);
     }
 
-    if (trunc_os_clock)
+    /*
+     * trunc_os_clock implies sys_tick > measured_tick > 0, but MSVC
+     * C4723 cannot prove that from the globals alone.
+     */
+    if (trunc_os_clock && (sys_tick > 0.0))
     {
         ticks = (long)((tsp->tv_nsec * 1e-9) / sys_tick);
         tsp->tv_nsec = (long)(ticks * 1e9 * sys_tick);
