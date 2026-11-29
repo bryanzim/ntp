@@ -1927,7 +1927,8 @@ yyreduce:
        users should not rely upon it.  Assigning to YYVAL
        unconditionally makes the parser a bit smaller, and it avoids a
        GCC warning that YYVAL may be used uninitialized.  */
-    yyval = yyvsp[1U - yylen];
+    /* Must be signed: 1U - yylen underflows when yylen > 1. */
+    yyval = yyvsp[1 - yylen];
 
 
     YY_REDUCE_PRINT(yyn);
