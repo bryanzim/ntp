@@ -438,6 +438,15 @@ ntp_mode6_settrap_honors_nomodify(void)
 }
 
 /*
+ * Mode-7 set_keyid invalid-key rejects log at INFO, rate-limited (N83).
+ */
+static inline int
+ntp_mode7_keyid_reject_log_info(void)
+{
+    return 1;
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */

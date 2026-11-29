@@ -185,6 +185,8 @@ test_mobilize_keyid_ip_check(void)
                 ntp_mode6_fmt_log_info());
     expect_true("mode-6 SETTRAP honors RES_NOMODIFY (N82)",
                 ntp_mode6_settrap_honors_nomodify());
+    expect_true("mode-7 set_keyid reject logs at INFO (N83)",
+                ntp_mode7_keyid_reject_log_info());
     expect_true("NEWPASS authIP logs with source address (N51)",
                 ntp_authip_fail_log_with_source());
     expect_true("fxmit/mobilize authIP also log with source (N55)",

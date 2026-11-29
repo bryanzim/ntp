@@ -3001,8 +3001,24 @@ set_keyid_checked(
     /* validate the new key id, claim data error on failure */
     if ((tmpkey < 1) || (tmpkey > NTP_MAXKEY) || !auth_havekey(tmpkey) || !auth_approve_mgmt_key(tmpkey, what))
     {
-        msyslog(LOG_ERR, "set_keyid_checked[%s]: invalid key id: %ld",
-                what, (long)tmpkey);
+        int pri;
+
+        /*
+         * N83: rate-limit like handler FMT rejects (N79); prefer INFO.
+         */
+        if (ntp_mode7_keyid_reject_log_info())
+        {
+            pri = mode7_handler_fmt_log_pri();
+        }
+        else
+        {
+            pri = LOG_ERR;
+        }
+        if (pri >= 0)
+        {
+            msyslog(pri, "set_keyid_checked[%s]: invalid key id: %ld",
+                    what, (long)tmpkey);
+        }
         req_ack(srcadr, inter, inpkt, INFO_ERR_NODATA);
         return;
     }
