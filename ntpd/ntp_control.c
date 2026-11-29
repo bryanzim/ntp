@@ -1935,8 +1935,9 @@ ctl_putsys(
     int varid)
 {
     l_fp tmp;
-    char str[256];
-    u_int u;
+#if defined(HAVE_UNAME) || defined(AUTOKEY)
+    char str[256U];
+#endif    u_int u;
     double kb;
     double dtemp;
     const char* ss;
