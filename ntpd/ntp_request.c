@@ -91,6 +91,7 @@ static const struct req_proc univ_codes[] = {
 static void req_ack(sockaddr_u*, endpt*, struct req_pkt*, int);
 static int mode7_handler_fmt_log_pri(void);
 static void mode7_nomodify_log(sockaddr_u*);
+static void mode7_notrap_log(sockaddr_u*);
 static void* prepare_pkt(sockaddr_u*, endpt*,
                          struct req_pkt*, size_t);
 static void* more_pkt(void);
@@ -375,6 +376,32 @@ mode7_nomodify_log(
     NLOG(NLOG_SYSINFO)
     msyslog(LOG_NOTICE,
             "mode7: request from %s rejected due to nomodify restriction",
+            ntoa(srcadr));
+}
+
+
+/*
+ * N87: rate-limited NOTICE for mode-7 RES_NOTRAP on ADD_TRAP.
+ */
+static void
+mode7_notrap_log(
+    sockaddr_u* srcadr)
+{
+    static u_long mode7_notrap_last_log;
+
+    if (!ntp_mode6_notrap_log_notice())
+    {
+        return;
+    }
+    if (!ntp_authip_log_allow(current_time, mode7_notrap_last_log,
+                              ntp_authip_log_interval()))
+    {
+        return;
+    }
+    mode7_notrap_last_log = current_time;
+    NLOG(NLOG_SYSINFO)
+    msyslog(LOG_NOTICE,
+            "mode7: ADD_TRAP from %s rejected due to notrap restriction",
             ntoa(srcadr));
 }
 
@@ -2974,6 +3001,24 @@ do_setclr_trap(
 
     if (set)
     {
+        /*
+         * N87: RES_NOTRAP blocks ADD_TRAP (mode-6 SETTRAP parity).
+         * CLR_TRAP stays allowed under RES_NOTRAP alone.
+         */
+        if (ntp_mode7_addtrap_honors_notrap())
+        {
+            r4addr r4a;
+
+            ZERO(r4a);
+            restrictions(srcadr, &r4a);
+            if (r4a.rflags & RES_NOTRAP)
+            {
+                sys_restricted++;
+                mode7_notrap_log(srcadr);
+                req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
+                return;
+            }
+        }
         res = ctlsettrap(&laddr, linter, 0,
                          INFO_VERSION(inpkt->rm_vn_mode));
     }

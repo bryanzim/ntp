@@ -474,6 +474,16 @@ ntp_mode6_notrap_log_notice(void)
 }
 
 /*
+ * Mode-7 ADD_TRAP honors RES_NOTRAP like mode-6 SETTRAP (N87).
+ * CLR_TRAP remains allowed under RES_NOTRAP alone (UNSETTRAP parity).
+ */
+static inline int
+ntp_mode7_addtrap_honors_notrap(void)
+{
+    return 1;
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */
