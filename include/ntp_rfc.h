@@ -465,6 +465,15 @@ ntp_mode6_unsettrap_honors_nomodify(void)
 }
 
 /*
+ * Mode-6 SETTRAP RES_NOTRAP rejects log at NOTICE and count restricted (N86).
+ */
+static inline int
+ntp_mode6_notrap_log_notice(void)
+{
+    return 1;
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */

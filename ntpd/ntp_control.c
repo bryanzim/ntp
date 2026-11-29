@@ -5436,10 +5436,19 @@ set_trap(
     /*
      * See if this guy is allowed.
      * N82: RES_NOMODIFY also blocks SETTRAP (mode-7 trap parity).
+     * N86: RES_NOTRAP logs NOTICE + restricted like N82 nomodify.
      */
     if (restrict_mask & RES_NOTRAP)
     {
         ctl_error(CERR_PERMISSION);
+        if (ntp_mode6_notrap_log_notice())
+        {
+            NLOG(NLOG_SYSINFO)
+            msyslog(LOG_NOTICE,
+                    "settrap from %s rejected due to notrap restriction",
+                    stoa(&rbufp->recv_srcadr));
+            sys_restricted++;
+        }
         return;
     }
     if (ntp_mode6_settrap_honors_nomodify() &&
