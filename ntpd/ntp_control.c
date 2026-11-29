@@ -3732,7 +3732,6 @@ read_variables(
  * write_variables - write into variables. We only allow leap bit
  * writing this way.
  */
-/*ARGSUSED*/
 static void
 write_variables(
     struct recvbuf* rbufp,
@@ -3748,6 +3747,20 @@ write_variables(
     char* tt;
 
     val = 0;
+    /*
+     * RES_NOMODIFY blocks WRITEVAR like configure/saveconfig.
+     */
+    if (RES_NOMODIFY & restrict_mask)
+    {
+        ctl_error(CERR_PERMISSION);
+        NLOG(NLOG_SYSINFO)
+        msyslog(LOG_NOTICE,
+                "writevar from %s rejected due to nomodify restriction",
+                stoa(&rbufp->recv_srcadr));
+        sys_restricted++;
+        return;
+    }
+
     /*
      * If he's trying to write into a peer tell him no way
      */
@@ -5204,11 +5217,28 @@ set_trap(
     int traptype;
 
     /*
-     * See if this guy is allowed
+     * See if this guy is allowed.
+     * RES_NOMODIFY also blocks SETTRAP (mode-7 trap parity).
+     * RES_NOTRAP logs NOTICE + restricted like other ACL denies.
      */
     if (restrict_mask & RES_NOTRAP)
     {
         ctl_error(CERR_PERMISSION);
+        NLOG(NLOG_SYSINFO)
+        msyslog(LOG_NOTICE,
+                "settrap from %s rejected due to notrap restriction",
+                stoa(&rbufp->recv_srcadr));
+        sys_restricted++;
+        return;
+    }
+    if (RES_NOMODIFY & restrict_mask)
+    {
+        ctl_error(CERR_PERMISSION);
+        NLOG(NLOG_SYSINFO)
+        msyslog(LOG_NOTICE,
+                "settrap from %s rejected due to nomodify restriction",
+                stoa(&rbufp->recv_srcadr));
+        sys_restricted++;
         return;
     }
 
@@ -5245,10 +5275,25 @@ unset_trap(
     int traptype;
 
     /*
-     * We don't prevent anyone from removing his own trap unless the
-     * trap is configured. Note we also must be aware of the
-     * possibility that restriction flags were changed since this
-     * guy last set his trap. Set the trap type based on this.
+     * RES_NOMODIFY blocks UNSETTRAP like SETTRAP / mode-7 CLR_TRAP.
+     * Self-clear under RES_NOTRAP alone remains allowed (flags may have
+     * changed since the trap was set).
+     */
+    if (RES_NOMODIFY & restrict_mask)
+    {
+        ctl_error(CERR_PERMISSION);
+        NLOG(NLOG_SYSINFO)
+        msyslog(LOG_NOTICE,
+                "unsettrap from %s rejected due to nomodify restriction",
+                stoa(&rbufp->recv_srcadr));
+        sys_restricted++;
+        return;
+    }
+
+    /*
+     * Note we must be aware of the possibility that restriction flags
+     * were changed since this guy last set his trap. Set the trap type
+     * based on this.
      */
     traptype = TRAP_TYPE_PRIO;
     if (restrict_mask & RES_LPTRAP)
