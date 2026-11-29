@@ -90,6 +90,7 @@ static const struct req_proc univ_codes[] = {
 
 static void req_ack(sockaddr_u*, endpt*, struct req_pkt*, int);
 static int mode7_handler_fmt_log_pri(void);
+static void mode7_nomodify_log(sockaddr_u*);
 static void* prepare_pkt(sockaddr_u*, endpt*,
                          struct req_pkt*, size_t);
 static void* more_pkt(void);
@@ -349,6 +350,32 @@ mode7_handler_fmt_log_pri(void)
     }
     mode7_handler_fmt_last_log = current_time;
     return ntp_mode7_handler_fmt_log_info() ? LOG_INFO : LOG_ERR;
+}
+
+
+/*
+ * N84: rate-limited NOTICE for mode-7 RES_NOMODIFY rejects.
+ */
+static void
+mode7_nomodify_log(
+    sockaddr_u* srcadr)
+{
+    static u_long mode7_nomodify_last_log;
+
+    if (!ntp_mode7_nomodify_log_notice())
+    {
+        return;
+    }
+    if (!ntp_authip_log_allow(current_time, mode7_nomodify_last_log,
+                              ntp_authip_log_interval()))
+    {
+        return;
+    }
+    mode7_nomodify_last_log = current_time;
+    NLOG(NLOG_SYSINFO)
+    msyslog(LOG_NOTICE,
+            "mode7: request from %s rejected due to nomodify restriction",
+            ntoa(srcadr));
 }
 
 
@@ -817,6 +844,7 @@ void process_private(
                 if (!mod_okay)
                 {
                     sys_restricted++;
+                    mode7_nomodify_log(srcadr);
                 }
                 if (ntp_mode7_nokey_badauth_when_mod_okay(mod_okay,
                                                          have_key))
@@ -985,6 +1013,7 @@ void process_private(
                                                 mod_okay))
     {
         sys_restricted++;
+        mode7_nomodify_log(srcadr);
         req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
         return;
     }

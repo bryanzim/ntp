@@ -447,6 +447,15 @@ ntp_mode7_keyid_reject_log_info(void)
 }
 
 /*
+ * Mode-7 RES_NOMODIFY rejects log at NOTICE like mode-6 (N84).
+ */
+static inline int
+ntp_mode7_nomodify_log_notice(void)
+{
+    return 1;
+}
+
+/*
  * Wire stratum after KoD classification: usable samples are 1..15 (N49).
  * Stratum 0 is STRATUM_PKT_UNSPEC (KoD / unspecified), not STRATUM_UNSPEC.
  */
