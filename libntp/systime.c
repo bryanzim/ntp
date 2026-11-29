@@ -138,8 +138,8 @@ static inline void
 get_ostime(
     struct timespec* tsp)
 {
-    int rc;
-    long ticks;
+    int rc = -1;
+    long ticks = 0;
 
 #if defined(HAVE_CLOCK_GETTIME)
     rc = clock_gettime(CLOCK_REALTIME, tsp);
@@ -539,10 +539,10 @@ update_uwtmp(
 int step_systime(
     double step)
 {
-    time_t pivot; /* for ntp era unfolding */
-    struct timeval timetv, tvlast;
-    struct timespec timets;
-    l_fp fp_ofs, fp_sys; /* offset and target system time in FP */
+    time_t pivot = 0; /* for ntp era unfolding */
+    struct timeval timetv = {0}, tvlast = {0};
+    struct timespec timets = {0};
+    l_fp fp_ofs = {0}, fp_sys = {0}; /* offset and target system time in FP */
 
     /*
      * Get pivot time for NTP era unfolding. Since we don't step
