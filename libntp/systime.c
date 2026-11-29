@@ -181,13 +181,13 @@ void get_systime(
     static struct timespec ts_last; /* last sampled os time */
     static struct timespec ts_prev; /* prior os time */
     static l_fp lfp_prev;           /* prior result */
-    struct timespec ts;             /* seconds and nanoseconds */
-    struct timespec ts_min;         /* earliest permissible */
-    struct timespec ts_lam;         /* lamport fictional increment */
-    double dfuzz;
-    l_fp result;
-    l_fp lfpfuzz;
-    l_fp lfpdelta;
+    struct timespec ts = {0};       /* seconds and nanoseconds */
+    struct timespec ts_min = {0};   /* earliest permissible */
+    struct timespec ts_lam = {0};   /* lamport fictional increment */
+    double dfuzz = 0.0;
+    l_fp result = {0};
+    l_fp lfpfuzz = {0};
+    l_fp lfpdelta = {0};
 
     get_ostime(&ts);
     DEBUG_REQUIRE(systime_init_done);
@@ -647,8 +647,8 @@ clamp_systime(void)
 {
 #if SIZEOF_TIME_T > 4
 
-    struct timeval tvbase, tvlast;
-    struct timespec timets;
+    struct timeval tvbase = {0}, tvlast = {0};
+    struct timespec timets = {0};
 
     tvbase.tv_sec = basedate_get_erabase();
     tvbase.tv_usec = 0;
