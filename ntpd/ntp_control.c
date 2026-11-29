@@ -5487,10 +5487,26 @@ unset_trap(
     int traptype;
 
     /*
-     * We don't prevent anyone from removing his own trap unless the
-     * trap is configured. Note we also must be aware of the
-     * possibility that restriction flags were changed since this
-     * guy last set his trap. Set the trap type based on this.
+     * N85: RES_NOMODIFY blocks UNSETTRAP like SETTRAP / mode-7 CLR_TRAP.
+     * Self-clear under RES_NOTRAP alone remains allowed (flags may have
+     * changed since the trap was set).
+     */
+    if (ntp_mode6_unsettrap_honors_nomodify() &&
+        (RES_NOMODIFY & restrict_mask))
+    {
+        ctl_error(CERR_PERMISSION);
+        NLOG(NLOG_SYSINFO)
+        msyslog(LOG_NOTICE,
+                "unsettrap from %s rejected due to nomodify restriction",
+                stoa(&rbufp->recv_srcadr));
+        sys_restricted++;
+        return;
+    }
+
+    /*
+     * Note we must be aware of the possibility that restriction flags
+     * were changed since this guy last set his trap. Set the trap type
+     * based on this.
      */
     traptype = TRAP_TYPE_PRIO;
     if (restrict_mask & RES_LPTRAP)
