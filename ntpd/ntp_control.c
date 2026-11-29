@@ -2009,7 +2009,9 @@ ctl_putsys(
     int varid)
 {
     l_fp tmp;
+#if defined(HAVE_UNAME) || defined(AUTOKEY)
     char str[256U];
+#endif
     u_int u;
     double kb;
     double dtemp;
