@@ -214,6 +214,8 @@ nak_code valid_NAK(struct peer* peer, struct recvbuf* rbufp, u_char hismode);
 static double root_distance(struct peer*);
 static void clock_combine(peer_select*, int, int);
 static void peer_xmit(struct peer*);
+static void peer_xmit_basic_client_timestamps(struct peer*, struct pkt*,
+                                             l_fp*);
 static void fast_xmit(struct recvbuf*, int, keyid_t, int);
 static void pool_xmit(struct peer*);
 static void clock_update(struct peer*);
@@ -4416,6 +4418,38 @@ root_distance(
 
 
 /*
+ * Basic-mode client Transmit Timestamp: prefer a CSPRNG nonce on the
+ * wire (draft-ietf-ntp-data-minimization / FLAG_LOOPNONCE), keep the
+ * real T1 in aorg/xmt_local for delay math.
+ */
+static void
+peer_xmit_basic_client_timestamps(
+    struct peer* peer,
+    struct pkt* xpkt,
+    l_fp* xmt_tx)
+{
+    l_fp nonce;
+
+    get_systime(xmt_tx);
+    peer->aorg = *xmt_tx;
+    peer->xmt_local = *xmt_tx;
+    if ((MODE_CLIENT == peer->hmode) &&
+        (0 == ntp_client_xmt_nonce(&nonce)))
+    {
+        peer->nonce = nonce;
+        peer->flags |= FLAG_LOOPNONCE;
+        HTONL_FP(&nonce, &xpkt->xmt);
+    }
+    else
+    {
+        peer->flags &= ~FLAG_LOOPNONCE;
+        L_CLR(&peer->nonce);
+        HTONL_FP(xmt_tx, &xpkt->xmt);
+    }
+}
+
+
+/*
  * peer_xmit - send packet for persistent association.
  */
 static void
@@ -4468,14 +4502,13 @@ peer_xmit(
         /*
          * Transmit a-priori timestamps
          */
-        get_systime(&xmt_tx);
         if (peer->flip == 0)
         { /* basic mode */
-            peer->aorg = xmt_tx;
-            HTONL_FP(&xmt_tx, &xpkt.xmt);
+            peer_xmit_basic_client_timestamps(peer, &xpkt, &xmt_tx);
         }
         else
         { /* interleaved modes */
+            get_systime(&xmt_tx);
             if (peer->hmode == MODE_BROADCAST)
             { /* bcst */
                 HTONL_FP(&xmt_tx, &xpkt.xmt);
@@ -4773,14 +4806,13 @@ peer_xmit(
     /*
      * Transmit a-priori timestamps
      */
-    get_systime(&xmt_tx);
     if (peer->flip == 0)
     { /* basic mode */
-        peer->aorg = xmt_tx;
-        HTONL_FP(&xmt_tx, &xpkt.xmt);
+        peer_xmit_basic_client_timestamps(peer, &xpkt, &xmt_tx);
     }
     else
     { /* interleaved modes */
+        get_systime(&xmt_tx);
         if (peer->hmode == MODE_BROADCAST)
         { /* bcst */
             HTONL_FP(&xmt_tx, &xpkt.xmt);
@@ -5247,26 +5279,23 @@ pool_xmit(
 
     get_systime(&xmt_tx);
     pool->aorg = xmt_tx;
+    pool->xmt_local = xmt_tx;
 
-    if (FLAG_LOOPNONCE & pool->flags)
     {
         l_fp nonce;
 
-        do
+        if (0 == ntp_client_xmt_nonce(&nonce))
         {
-            nonce.l_ui = ntp_random();
-        } while (0 == nonce.l_ui);
-        do
+            pool->nonce = nonce;
+            pool->flags |= FLAG_LOOPNONCE;
+            HTONL_FP(&nonce, &xpkt.xmt);
+        }
+        else
         {
-            nonce.l_uf = ntp_random();
-        } while (0 == nonce.l_uf);
-        pool->nonce = nonce;
-        HTONL_FP(&nonce, &xpkt.xmt);
-    }
-    else
-    {
-        L_CLR(&pool->nonce);
-        HTONL_FP(&xmt_tx, &xpkt.xmt);
+            L_CLR(&pool->nonce);
+            pool->flags &= ~FLAG_LOOPNONCE;
+            HTONL_FP(&xmt_tx, &xpkt.xmt);
+        }
     }
     pool->sent++;
     pool->throttle += (1 << pool->minpoll) - 2;
