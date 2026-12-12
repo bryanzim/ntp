@@ -509,10 +509,11 @@ leapsec_load_stream(
         switch (rcheck)
         {
         case LSVALID_GOODHASH:
-            /* all's well, no need to squawk */
+            msyslog(LOG_NOTICE, "%s (%s): good hash signature",
+                    logPrefix, fname);
             break;
         case LSVALID_NOHASH:
-            msyslog(LOG_WARNING, "%s (%s): no hash signature",
+            msyslog(LOG_ERR, "%s (%s): no hash signature",
                     logPrefix, fname);
             break;
         case LSVALID_BADHASH:
