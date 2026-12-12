@@ -19,6 +19,7 @@
 #endif
 #include "ntp_assert.h"
 #include "ntp_lineedit.h"
+#include "ntp_rfc.h"
 #include "ntp_select.h"
 #include "ntp_stdlib.h"
 #include "ntpdc.h"
@@ -59,8 +60,14 @@ static const char* prompt = "ntpdc> "; /* prompt to ask him about */
 static u_long info_auth_keyid;
 static int keyid_entered = 0;
 
-static int info_auth_keytype = NID_md5; /* MD5 */
-static size_t info_auth_hashlen = 16;   /* MD5 */
+/* RFC 8573: prefer AES-128-CMAC when available (match ntpq) */
+static int info_auth_keytype =
+#if defined(OPENSSL) && defined(ENABLE_CMAC)
+    NID_cmac;
+#else
+    NID_md5;
+#endif
+static size_t info_auth_hashlen = 16; /* digest octets */
 u_long current_time;                    /* needed by authkeys; not used */
 
 /*
@@ -1882,6 +1889,12 @@ keytype(
 #else
         fprintf(fp, "keytype must be 'md5'\n");
 #endif
+        return;
+    }
+    if (!ntp_mac_keytype_allowed(key_type))
+    {
+        fprintf(fp, "keytype %s is disallowed (RFC 8573 allow-list)\n",
+                digest_name);
         return;
     }
 

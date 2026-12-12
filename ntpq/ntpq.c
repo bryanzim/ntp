@@ -26,6 +26,7 @@
 #include "ntp_calendar.h"
 #include "ntp_debug.h"
 #include "ntp_lineedit.h"
+#include "ntp_rfc.h"
 #include "ntp_select.h"
 #include "ntp_unixtime.h"
 #include "ntpq.h"
@@ -95,8 +96,14 @@ s_char sys_precision; /* local clock precision (log2 s) */
  */
 u_long info_auth_keyid = 0;
 
-static int info_auth_keytype = NID_md5; /* MD5 */
-static size_t info_auth_hashlen = 16;   /* MD5 */
+/* RFC 8573: prefer AES-128-CMAC when available */
+static int info_auth_keytype =
+#if defined(OPENSSL) && defined(ENABLE_CMAC)
+    NID_cmac;
+#else
+    NID_md5;
+#endif
+static size_t info_auth_hashlen = 16; /* digest octets */
 u_long current_time;                    /* needed by authkeys; not used */
 
 /*
@@ -2799,6 +2806,12 @@ keytype(
 #else
                     "Only \"md5\" is available.\n");
 #endif
+        return;
+    }
+    if (!ntp_mac_keytype_allowed(key_type))
+    {
+        fprintf(fp, "keytype %s is disallowed (RFC 8573 allow-list)\n",
+                digest_name);
         return;
     }
 
