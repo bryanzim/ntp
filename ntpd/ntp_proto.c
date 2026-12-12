@@ -365,22 +365,7 @@ valid_NAK(
     /*
      * The ORIGIN must match, or this cannot be a valid NAK, either.
      */
-
-    if (FLAG_LOOPNONCE & peer->flags)
-    {
-        myorg = &peer->nonce;
-    }
-    else
-    {
-        if (peer->flip > 0)
-        {
-            myorg = &peer->borg;
-        }
-        else
-        {
-            myorg = &peer->aorg;
-        }
-    }
+    myorg = peer_kod_expected_org(peer);
 
     NTOHL_FP(&rpkt->org, &p_org);
 
