@@ -18,8 +18,8 @@ posture against:
 Client header data-minimization helpers cover ntp_minimize_client_header()
 and CSPRNG Transmit Timestamp nonces (ntp_client_xmt_nonce) for
 draft-ietf-ntp-data-minimization. ntpd peer_xmit/pool_xmit use the
-nonce on MODE_CLIENT/pool solicit wires; ntp_minimize_client_header()
-wire adoption in ntpdate/sntp may follow separately.
+nonce and minimized header on MODE_CLIENT/pool solicit wires; ntpdate
+and sntp use the minimized header on outbound clients.
 
 These tests do not implement Network Time Security. Adding RFC 8915
 NTS is a separate project (NTS-KE over TLS plus NTP extension fields).

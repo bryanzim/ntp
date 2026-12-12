@@ -1,4 +1,7 @@
 ---
+* Wire LOOPNONCE receive path: TEST1/TEST2, xmt_local T1, flash
+  state-commit helpers, and manycast org match.
+* Minimize client headers in ntpd, ntpdate, and sntp.
 * Fix crypto-NAK origin check to use peer_kod_expected_org.
 * Match manycast/pool solicit replies against peer_expected_org.
 * Put CSPRNG Transmit Timestamps on client and pool solicit wires.
