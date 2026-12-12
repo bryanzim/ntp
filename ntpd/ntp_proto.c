@@ -2608,6 +2608,19 @@ void receive(
     }
 
     /*
+     * Reject invalid RATE ppoll before org/XBOGUS mutation or
+     * timestamp commit (RFC 8633 §5.4). A rejected KoD must not
+     * clear aorg/nonce or apply FLAG_XBOGUS.
+     */
+    if (kissCode == RATEKISS && ntp_rate_kod_peer_poll(pkt->ppoll) == 0)
+    {
+        DPRINTF(2, ("Ignoring ppoll %d RATE KoD from %s\n",
+                    pkt->ppoll, stoa(&rbufp->recv_srcadr)));
+        sys_badlength++;
+        return; /* invalid packet poll */
+    }
+
+    /*
      * AUTH and authIP succeeded: invalidate expected org so a replay
      * fails TEST2. Keep xmt_local for process_packet offset math.
      * Clear consumed XBOGUS and apply any new pending (N42/N45).
@@ -2692,18 +2705,6 @@ void receive(
         DPRINTF(2, ("receive: drop: flash %#x before state commit from %s\n",
                     peer->flash, ntoa(&peer->srcadr)));
         return;
-    }
-
-    /*
-     * Reject invalid RATE ppoll before mutating peer timestamps
-     * (RFC 8633 §5.4).
-     */
-    if (kissCode == RATEKISS && ntp_rate_kod_peer_poll(pkt->ppoll) == 0)
-    {
-        DPRINTF(2, ("Ignoring ppoll %d RATE KoD from %s\n",
-                    pkt->ppoll, stoa(&rbufp->recv_srcadr)));
-        sys_badlength++;
-        return; /* invalid packet poll */
     }
 
     /*

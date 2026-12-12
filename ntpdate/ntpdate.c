@@ -863,7 +863,8 @@ receive(
      * to our last request.
      */
     NTOHL_FP(&rpkt->org, &org);
-    if (!L_ISEQU(&org, &server->xmt))
+    /* Reject zero org; require org == xmt (N5). */
+    if (L_ISZERO(&org) || !L_ISEQU(&org, &server->xmt))
     {
         if (debug)
         {
@@ -999,8 +1000,10 @@ receive(
 
     /*
      * Shift this data in, then schedule another transmit.
+     * Clear xmt so a replay cannot rematch until the next query (N5).
      */
     server_data(server, (s_fp)di, &ci, 0);
+    L_CLR(&server->xmt);
 
     if ((int)server->filter_nextpt >= sys_samples)
     {

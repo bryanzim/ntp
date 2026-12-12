@@ -999,13 +999,18 @@ void sock_cb(
 
     TRACE(2, ("sock_cb: process_pkt returned %d\n", rpktl));
 
-    /* If this is a Unicast packet, one down ... */
-    if (!spkt->done && (CTX_UCST & spkt->dctx->flags))
+    /*
+     * Unicast: only complete the query on a usable reply or KoD.
+     * PACKET_UNUSEABLE / SERVER_AUTH_FAIL must leave pending so a
+     * spoofed wrong-org reply cannot drain the wait (N9).
+     */
+    if (!spkt->done && (CTX_UCST & spkt->dctx->flags) &&
+        (rpktl > 0 || rpktl == KOD_DEMOBILIZE || rpktl == KOD_RATE ||
+         rpktl == SERVER_UNUSEABLE))
     {
         dec_pending_ntp(spkt->dctx->name, &spkt->addr);
         spkt->done = TRUE;
     }
-
 
     /* If the packet is good, set the time and we're all done */
     rc = handle_pkt(rpktl, &r_pkt, &spkt->addr, spkt->dctx->name,

@@ -1,4 +1,7 @@
 ---
+* Do not drain sntp unicast pending on PACKET_UNUSEABLE / AUTH_FAIL
+  (N9); reject invalid RATE before org/XBOGUS clear; clear ntpdate
+  xmt after each accepted sample and reject zero org (N5).
 * Gate manycast FXMIT and KB875424 NEWPASS replies with authIP;
   reject invalid RATE ppoll before peer state commit.
 * Wire RATE KoD keyid 0, authIP before KoD/org clear, FXMIT/mobilize
