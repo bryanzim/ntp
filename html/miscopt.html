@@ -188,7 +188,7 @@ With no arguments, internally specified default values are chosen.</dd>
       <dt><tt>maxdist <i>maxdistance</i></tt></dt>
       <dd>Specify the synchronization distance threshold used by the clock selection algorithm. The default is 1.5 s. This determines both the minimum number of packets to set the system clock and the maximum roundtrip delay. It can be decreased to improve reliability or increased to synchronize clocks on the Moon or planets.</dd>
       <dt><tt>minclock <i>minclock</i></tt></dt>
-      <dd>Specify the number of servers used by the clustering algorithm as the minimum to include on the candidate list. The default is 3. This is also the number of servers to be averaged by the combining algorithm.</dd>
+      <dd>Specify the number of servers used by the clustering algorithm as the minimum to include on the candidate list. The default is 4 (RFC 8633). This is also the number of servers to be averaged by the combining algorithm. Single-source deployments should lower this with <tt>tos minclock 1</tt> (and usually <tt>minsane 1</tt>).</dd>
       <dt><tt>mindist <i>mindistance</i></tt></dt>
       <dd>Specify the minimum distance used by the selection and anticlockhop
         algorithm. Larger values increase the tolerance for outliers;
@@ -197,7 +197,7 @@ With no arguments, internally specified default values are chosen.</dd>
         useful to increase the value to insure the intersection interval is
         always nonempty.</dd>
       <dt><tt>minsane <i>minsane</i></tt></dt>
-      <dd>Specify the number of servers used by the selection algorithm as the minimum to set the system clock. The default is 1 for legacy purposes; however, for critical applications the value should be somewhat higher but less than <tt>minclock</tt>.</dd>
+      <dd>Specify the number of servers used by the selection algorithm as the minimum to set the system clock. The default is 3 (RFC 8633) and must stay below <tt>minclock</tt>. Single-server or single-refclock configurations need <tt>tos minsane 1</tt> (and usually <tt>minclock 1</tt>) or the clock will never select.</dd>
       <dt><tt>orphan <i>stratum</i></tt></dt>
       <dd>Specify the orphan stratum with default 16. If less than 16 this is the stratum assumed by the root servers. See the <a href="orphan.html">Orphan Mode</a> page for further details.</dd>
       <dt><tt>orphanwait <em>delay</em></tt></dt>
