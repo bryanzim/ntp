@@ -11,6 +11,7 @@
 #include "crypto.h"
 
 #include "isc/string.h"
+#include "ntp_rfc.h"
 
 #include <ctype.h>
 
@@ -293,6 +294,20 @@ int auth_init(
                        keyfile, line_cnt,
                        act->key_id, act->typen);
                 goodline = 0; /* it's bad */
+            }
+            else if (!ntp_mac_keytype_allowed(act->typei))
+            {
+                printf("%s: line %d: key %d type %s disallowed - ignoring\n",
+                       keyfile, line_cnt, act->key_id, act->typen);
+                goodline = 0;
+            }
+            else if (!ntp_mac_keylen_ok((size_t)act->key_len))
+            {
+                printf("%s: line %d: key %d too short (%u bits; need %u) - ignoring\n",
+                       keyfile, line_cnt, act->key_id,
+                       8U * (u_int)act->key_len,
+                       8U * (u_int)NTP_MAC_MIN_KEY_OCTETS);
+                goodline = 0;
             }
         }
         if (goodline)
