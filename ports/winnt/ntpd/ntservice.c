@@ -28,13 +28,17 @@
 #include "syslog.h"
 
 #include <ntp_stdlib.h>
-#include <ssl_applink.c>
 
 #include <stdio.h>
+
+#define USING_DEBUG_HEAP_FLAGS
+int debug_heap_flags;
+#include "ssl_applink.c"
 
 /*
  * Globals
  */
+
 static SERVICE_STATUS_HANDLE hServiceStatus;
 static BOOL foreground = FALSE;
 static BOOL computer_shutting_down = FALSE;
@@ -50,13 +54,6 @@ extern void uninit_io_completion_port();
 extern int ntpdmain(int argc, char* argv[]);
 extern void WINAPI ServiceControl(DWORD dwCtrlCode);
 extern void ntservice_exit(void);
-
-#ifdef WRAP_DBG_MALLOC
-void* wrap_dbg_malloc(size_t s, const char* f, int l);
-void* wrap_dbg_realloc(void* p, size_t s, const char* f, int l);
-void wrap_dbg_free(void* p);
-void wrap_dbg_free_ex(void* p, const char* f, int l);
-#endif
 
 void WINAPI
 service_main(
@@ -99,9 +96,7 @@ int main(
     /* Under original Windows NT we must not discard the wildcard */
     /* socket to workaround a bug in NT's getsockname(). */
     if (isc_win32os_majorversion() <= 4)
-    {
         accept_wildcard_if_for_winnt = TRUE;
-    }
 
     argc_after_opts = argc;
     argv_after_opts = argv;
@@ -112,14 +107,10 @@ int main(
         || OPT_VALUE_SET_DEBUG_LEVEL != 0
 #endif
         || HAVE_OPT(NOFORK))
-    {
         foreground = TRUE;
-    }
 
-    if (foreground)
-    { /* run in console window */
+    if (foreground) /* run in console window */
         rc = ntpdmain(argc, argv);
-    }
     else
     {
         /* Start up as service */
@@ -131,9 +122,7 @@ int main(
 
         rc = StartServiceCtrlDispatcher(dispatchTable);
         if (rc)
-        {
             rc = 0;
-        }
         else
         {
             rc = GetLastError();
@@ -143,7 +132,7 @@ int main(
                     "Use -d, -q, -n, -?, --help or "
                     "--saveconfigquit to run "
                     "interactive.\n",
-                    argv[0U], ntp_strerror(rc));
+                    argv[0], ntp_strerror(rc));
         }
     }
     return rc;
@@ -155,7 +144,7 @@ int main(
  */
 void ntservice_init(void)
 {
-    char ConsoleTitle[256U];
+    char ConsoleTitle[256];
 
     if (!foreground)
     {
@@ -189,24 +178,34 @@ void ntservice_init(void)
             "(not Local System) when SeSystemTimePrivilege can be granted");
 
 #ifdef _CRTDBG_MAP_ALLOC
-    /* ask the runtime to dump memory leaks at exit */
-    _CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF /* report on leaks at exit */
-                   | _CRTDBG_CHECK_ALWAYS_DF                    /* Check heap every alloc/dealloc */
-#ifdef MALLOC_LINT
-                   | _CRTDBG_DELAY_FREE_MEM_DF /* Don't actually free memory */
-#endif
-    );
-#ifdef DOES_NOT_WORK
+    /* configure Microsoft debug heap */
+    if (debug >= 3)
+    {
+        /* check heap every 16 alloc/frees */
+        debug_heap_flags |= _CRTDBG_CHECK_EVERY_16_DF;
+        if (debug >= 4)
+        {
+            /* report on leaks at exit */
+            debug_heap_flags |= _CRTDBG_LEAK_CHECK_DF;
+            if (debug >= 5)
+            {
+                /* keep freed blocks, detect write after free */
+                debug_heap_flags |= _CRTDBG_DELAY_FREE_MEM_DF;
+            }
+        }
+    }
     /*
-     * hart: I haven't seen this work, running ntpd.exe -n from a shell
-     * to both a file and the debugger output window.  Docs indicate it
-     * should cause leak report to go to stderr, but it's only seen if
-     * ntpd runs under a debugger (in the debugger's output), even with
-     * this block of code enabled.
+     * _CRTDBG_ALLOC_MEM_DF turns on debug heap use.  ssl_applink.c
+     * wrappers used by OpenSSL turn it off around their allocations so
+     * for convenience we leave it out of debug_heap_flags.
      */
+    _CrtSetDbgFlag(debug_heap_flags | _CRTDBG_ALLOC_MEM_DF);
+    _CrtSetReportFile(_CRT_WARN, _CRTDBG_FILE_STDERR);
     _CrtSetReportFile(_CRT_ERROR, _CRTDBG_FILE_STDERR);
+    _CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
+    _CrtSetReportMode(_CRT_WARN, _CRTDBG_MODE_FILE | _CRTDBG_MODE_DEBUG);
     _CrtSetReportMode(_CRT_ERROR, _CRTDBG_MODE_FILE | _CRTDBG_MODE_DEBUG);
-#endif
+    _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE | _CRTDBG_MODE_DEBUG);
 #endif /* using MS debug C runtime heap, _CRTDBG_MAP_ALLOC */
 
     atexit(ntservice_exit);
@@ -265,7 +264,7 @@ void WINAPI
 ServiceControl(
     DWORD dwCtrlCode)
 {
-    static const char* const msg_tab[2U] = {
+    static const char* const msg_tab[2] = {
         "explicit stop",
         "system shutdown"
     };
@@ -301,16 +300,14 @@ void UpdateSCM(
     DWORD state)
 {
     static DWORD dwState = SERVICE_STOPPED;
-    static DWORD dwCheck = 0U;
+    static DWORD dwCheck = 0;
 
     SERVICE_STATUS ss;
 
     if (hServiceStatus)
     {
         if (state)
-        {
             dwState = state;
-        }
 
         ZERO(ss);
         ss.dwServiceType |= SERVICE_WIN32_OWN_PROCESS;
@@ -352,27 +349,27 @@ OnConsoleEvent(
         if (debug > 0)
         {
             debug <<= 1;
+            if (debug > 8)
+            {
+                debug = 0;
+            }
         }
         else
         {
             debug = 1;
         }
-        if (debug > 8)
-        {
-            debug = 0;
-        }
         msyslog(LOG_DEBUG, "debug level %d", debug);
         break;
 #else
     case CTRL_BREAK_EVENT:
-        break;
+        /* pass to next handler */
+        return FALSE;
 #endif
 
     case CTRL_C_EVENT:
     case CTRL_CLOSE_EVENT:
     case CTRL_SHUTDOWN_EVENT:
         SetEvent(WaitableExitEventHandle);
-        Sleep(100); // ##++
         break;
 
     default:

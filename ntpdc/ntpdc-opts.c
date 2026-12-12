@@ -75,7 +75,7 @@ extern int atoi(const char*);
  *  static const strings for ntpdc options
  */
 static char const ntpdc_opt_strs[2002U] =
-    /*     0 */ "ntpdc 4.3.109\n"
+    /*     0 */ "ntpdc 4.3.110\n"
                 "Copyright (C) 1992-2025 The University of Delaware and Network Time Foundation, all rights reserved.\n"
                 "This is free software. It is licensed for use, modification and\n"
                 "redistribution under the terms of the NTP License, copies of which\n"
@@ -137,14 +137,14 @@ static char const ntpdc_opt_strs[2002U] =
                 /*  1784 */ "no-load-opts\0"
                 /*  1797 */ "no\0"
                 /*  1800 */ "NTPDC\0"
-                /*  1806 */ "ntpdc - vendor-specific NTPD control program - Ver. 4.3.109\n"
+                /*  1806 */ "ntpdc - vendor-specific NTPD control program - Ver. 4.3.110\n"
                 "Usage:  %s [ -<flag> [<val>] | --<name>[{=| }<val>] ]... [ host ...]\n\0"
                 /*  1936 */ "$HOME\0"
                 /*  1942 */ ".\0"
                 /*  1944 */ ".ntprc\0"
                 /*  1951 */ "https://bugs.ntp.org, bugs@ntp.org\0"
                 /*  1986 */ "\n\0"
-                /*  1988 */ "ntpdc 4.3.109";
+                /*  1988 */ "ntpdc 4.3.110";
 
 /**
  *  ipv4 option description with
@@ -863,7 +863,7 @@ static void bogus_function(void)
        translate option names.
      */
     /* referenced via ntpdcOptions.pzCopyright */
-    puts(_("ntpdc 4.3.109\n\
+    puts(_("ntpdc 4.3.110\n\
 Copyright (C) 1992-2025 The University of Delaware and Network Time Foundation, all rights reserved.\n\
 This is free software. It is licensed for use, modification and\n\
 redistribution under the terms of the NTP License, copies of which\n\
@@ -932,14 +932,14 @@ implied warranty.\n"));
     puts(_("load options from a config file"));
 
     /* referenced via ntpdcOptions.pzUsageTitle */
-    puts(_("ntpdc - vendor-specific NTPD control program - Ver. 4.3.109\n\
+    puts(_("ntpdc - vendor-specific NTPD control program - Ver. 4.3.110\n\
 Usage:  %s [ -<flag> [<val>] | --<name>[{=| }<val>] ]... [ host ...]\n"));
 
     /* referenced via ntpdcOptions.pzExplain */
     puts(_("\n"));
 
     /* referenced via ntpdcOptions.pzFullVersion */
-    puts(_("ntpdc 4.3.109"));
+    puts(_("ntpdc 4.3.110"));
 
     /* referenced via ntpdcOptions.pzFullUsage */
     puts(_("<<<NOT-FOUND>>>"));

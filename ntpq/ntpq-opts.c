@@ -75,7 +75,7 @@ extern int atoi(const char*);
  *  static const strings for ntpq options
  */
 static char const ntpq_opt_strs[2065U] =
-    /*     0 */ "ntpq 4.3.109\n"
+    /*     0 */ "ntpq 4.3.110\n"
                 "Copyright (C) 1992-2025 The University of Delaware and Network Time Foundation, all rights reserved.\n"
                 "This is free software. It is licensed for use, modification and\n"
                 "redistribution under the terms of the NTP License, copies of which\n"
@@ -141,13 +141,13 @@ static char const ntpq_opt_strs[2065U] =
                 /*  1857 */ "no-load-opts\0"
                 /*  1870 */ "no\0"
                 /*  1873 */ "NTPQ\0"
-                /*  1878 */ "ntpq - standard NTP query program - Ver. 4.3.109\n"
+                /*  1878 */ "ntpq - standard NTP query program - Ver. 4.3.110\n"
                 "Usage:  %s [ -<flag> [<val>] | --<name>[{=| }<val>] ]... [ host ...]\n\0"
                 /*  1997 */ "$HOME\0"
                 /*  2003 */ ".\0"
                 /*  2005 */ ".ntprc\0"
                 /*  2012 */ "https://bugs.ntp.org, bugs@ntp.org\0"
-                /*  2047 */ "ntpq 4.3.109\0"
+                /*  2047 */ "ntpq 4.3.110\0"
                 /*  2060 */ "hash";
 
 /**
@@ -907,7 +907,7 @@ static void bogus_function(void)
        translate option names.
      */
     /* referenced via ntpqOptions.pzCopyright */
-    puts(_("ntpq 4.3.109\n\
+    puts(_("ntpq 4.3.110\n\
 Copyright (C) 1992-2025 The University of Delaware and Network Time Foundation, all rights reserved.\n\
 This is free software. It is licensed for use, modification and\n\
 redistribution under the terms of the NTP License, copies of which\n\
@@ -979,11 +979,11 @@ implied warranty.\n"));
     puts(_("load options from a config file"));
 
     /* referenced via ntpqOptions.pzUsageTitle */
-    puts(_("ntpq - standard NTP query program - Ver. 4.3.109\n\
+    puts(_("ntpq - standard NTP query program - Ver. 4.3.110\n\
 Usage:  %s [ -<flag> [<val>] | --<name>[{=| }<val>] ]... [ host ...]\n"));
 
     /* referenced via ntpqOptions.pzFullVersion */
-    puts(_("ntpq 4.3.109"));
+    puts(_("ntpq 4.3.110"));
 
     /* referenced via ntpqOptions.pzFullUsage */
     puts(_("<<<NOT-FOUND>>>"));

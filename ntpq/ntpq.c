@@ -243,6 +243,7 @@ u_short varfmt(const char*);
 void ntpq_custom_opt_handler(tOptions*, tOptDesc*);
 
 #ifndef BUILD_AS_LIB
+static void prepare_help_keytype(struct xcmd* xcp_keytype);
 static char* list_digest_names(void);
 static void on_ctrlc(void);
 static int my_easprintf(char**, const char*, ...) NTP_PRINTF(2, 3);
@@ -289,7 +290,7 @@ struct xcmd builtins[] = {
     {       "cooked",       cooked,                        { NO, NO, NO, NO },               { "", "", "", "" },                       "do cooked mode variable output" },
     { "authenticate", authenticate,             { OPT | NTP_STR, NO, NO, NO },         { "yes|no", "", "", "" },          "always authenticate requests to this server" },
     {   "ntpversion",   ntpversion,            { OPT | NTP_UINT, NO, NO, NO }, { "version number", "", "", "" },       "set the NTP version number to use for requests" },
-    {      "keytype",      keytype,             { OPT | NTP_STR, NO, NO, NO },    { "key type %s", "", "", "" },                                                   NULL },
+    {      "keytype",      keytype,             { OPT | NTP_STR, NO, NO, NO },               { "", "", "", "" },                                                   NULL }, /* NULL triggers prepare_help_keytype() */
     {              0,            0,                        { NO, NO, NO, NO },               { "", "", "", "" },                                                     "" }
 };
 
@@ -507,41 +508,6 @@ int ntpqmain(
     }
 
     progname = argv[0U];
-
-    /* Fixup keytype's help based on available digest names */
-
-    {
-        char* list;
-        char* msg;
-
-        list = list_digest_names();
-
-        for (icmd = 0; icmd < COUNTOF(builtins); ++icmd)
-        {
-            if (strcmp("keytype", builtins[icmd].keyword) == 0)
-            {
-                break;
-            }
-        }
-
-        /* CID: 1295478 */
-        /* This should only "trip" if "keytype" is removed from builtins */
-        INSIST(icmd < COUNTOF(builtins));
-
-#ifdef OPENSSL
-        builtins[icmd].desc[0U] = "digest-name";
-        my_easprintf(&msg,
-                     "set key type to use for authenticated requests, one of:%s",
-                     list);
-#else
-        builtins[icmd].desc[0U] = "md5";
-        my_easprintf(&msg,
-                     "set key type to use for authenticated requests (%s)",
-                     list);
-#endif
-        builtins[icmd].comment = msg;
-        free(list);
-    }
 
     {
         int optct = ntpOptionProcess(&ntpqOptions, argc, argv);
@@ -2708,6 +2674,20 @@ help(
                     "Command `%s' is ambiguous\n", cmd);
             return;
         }
+#ifndef BUILD_AS_LIB
+        /*
+         * help text for keytype is determined at runtime by testing
+         * which digest algorithms actually work with the crypto
+         * library, needed because a FIPS-hardened OpenSSL might be
+         * used at runtime with a ntpq binary built with a full-
+         * fledged OpenSSL, causing some digests to be unavailable.
+         */
+        if ((0 == strcmp(xcp->keyword, "keytype")) &&
+            (NULL == xcp->comment))
+        {
+            prepare_help_keytype(xcp);
+        }
+#endif /* BUILD_AS_LIB */
         fprintf(fp, "function: %s\n", xcp->comment);
         printusage(xcp, fp);
     }
@@ -4452,6 +4432,35 @@ void ntpq_custom_opt_handler(
         break;
     }
 }
+
+
+#ifndef BUILD_AS_LIB
+/* Fixup keytype's help based on digests that work at runtime */
+static void
+prepare_help_keytype(
+    struct xcmd* xcp_keytype)
+{
+#ifdef OPENSSL
+    char* list;
+    char* msg;
+
+    list = list_digest_names();
+
+    xcp_keytype->desc[0U] = "digest-name";
+    my_easprintf(&msg,
+                 "set key type to use for authenticated requests, one of:%s",
+                 list);
+    free(list);
+    xcp_keytype->comment = msg;
+#else
+    xcp_keytype->desc[0U] = "md5";
+    xcp_keytype->comment =
+        "set key type to use for authenticated requests (only md5 without OpenSSL)";
+#endif
+}
+#endif /* !BUILD_AS_LIB */
+
+
 /*
  * Obtain list of digest names
  */

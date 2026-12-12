@@ -100,9 +100,9 @@ Choke Me.
 /** count of all options for sntp */
 #define OPTION_CT 23
 /** sntp version */
-#define SNTP_VERSION "4.3.109"
+#define SNTP_VERSION "4.3.110"
 /** Full sntp version text */
-#define SNTP_FULL_VERSION "sntp 4.3.109"
+#define SNTP_FULL_VERSION "sntp 4.3.110"
 
 /**
  *  Interface defines for all options.  Replace "n" with the UPPER_CASED

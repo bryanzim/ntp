@@ -115,9 +115,9 @@ Choke Me.
 /** count of all options for ntpd */
 #define OPTION_CT 38
 /** ntpd version */
-#define NTPD_VERSION "4.3.109"
+#define NTPD_VERSION "4.3.110"
 /** Full ntpd version text */
-#define NTPD_FULL_VERSION "ntpd 4.3.109"
+#define NTPD_FULL_VERSION "ntpd 4.3.110"
 
 /**
  *  Interface defines for all options.  Replace "n" with the UPPER_CASED

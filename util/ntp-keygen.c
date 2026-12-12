@@ -430,12 +430,11 @@ int main(
 
     if (HAVE_OPT(MV_PARAMS))
     {
-        mvkey++; /* DLH are these two swapped? */
+        mvkey++;
         nkeys = OPT_VALUE_MV_PARAMS;
     }
     if (HAVE_OPT(MV_KEYS))
     {
-        /* DLH are these two swapped? */
         nkeys = OPT_VALUE_MV_KEYS;
     }
 

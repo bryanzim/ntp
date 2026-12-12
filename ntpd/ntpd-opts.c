@@ -81,7 +81,7 @@ extern int atoi(const char*);
  *  static const strings for ntpd options
  */
 static char const ntpd_opt_strs[3130U] =
-    /*     0 */ "ntpd 4.3.109\n"
+    /*     0 */ "ntpd 4.3.110\n"
                 "Copyright (C) 1992-2025 The University of Delaware and Network Time Foundation, all rights reserved.\n"
                 "This is free software. It is licensed for use, modification and\n"
                 "redistribution under the terms of the NTP License, copies of which\n"
@@ -211,12 +211,12 @@ static char const ntpd_opt_strs[3130U] =
                 /*  2900 */ "output version information and exit\0"
                 /*  2936 */ "version\0"
                 /*  2944 */ "NTPD\0"
-                /*  2949 */ "ntpd - NTP daemon program - Ver. 4.3.109\n"
+                /*  2949 */ "ntpd - NTP daemon program - Ver. 4.3.110\n"
                 "Usage:  %s [ -<flag> [<val>] | --<name>[{=| }<val>] ]... \\\n"
                 "\t\t[ <server1> ... <serverN> ]\n\0"
                 /*  3080 */ "https://bugs.ntp.org, bugs@ntp.org\0"
                 /*  3115 */ "\n\0"
-                /*  3117 */ "ntpd 4.3.109";
+                /*  3117 */ "ntpd 4.3.110";
 
 /**
  *  ipv4 option description with
@@ -1555,7 +1555,7 @@ static void bogus_function(void)
        translate option names.
      */
     /* referenced via ntpdOptions.pzCopyright */
-    puts(_("ntpd 4.3.109\n\
+    puts(_("ntpd 4.3.110\n\
 Copyright (C) 1992-2025 The University of Delaware and Network Time Foundation, all rights reserved.\n\
 This is free software. It is licensed for use, modification and\n\
 redistribution under the terms of the NTP License, copies of which\n\
@@ -1696,7 +1696,7 @@ implied warranty.\n"));
     puts(_("output version information and exit"));
 
     /* referenced via ntpdOptions.pzUsageTitle */
-    puts(_("ntpd - NTP daemon program - Ver. 4.3.109\n\
+    puts(_("ntpd - NTP daemon program - Ver. 4.3.110\n\
 Usage:  %s [ -<flag> [<val>] | --<name>[{=| }<val>] ]... \\\n\
 \t\t[ <server1> ... <serverN> ]\n"));
 
@@ -1704,7 +1704,7 @@ Usage:  %s [ -<flag> [<val>] | --<name>[{=| }<val>] ]... \\\n\
     puts(_("\n"));
 
     /* referenced via ntpdOptions.pzFullVersion */
-    puts(_("ntpd 4.3.109"));
+    puts(_("ntpd 4.3.110"));
 
     /* referenced via ntpdOptions.pzFullUsage */
     puts(_("<<<NOT-FOUND>>>"));

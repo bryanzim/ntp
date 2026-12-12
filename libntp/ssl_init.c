@@ -37,12 +37,11 @@ EVP_MD_CTX* digest_ctx;
 static void
 atexit_ssl_cleanup(void)
 {
-    if (NULL == digest_ctx)
+    if (NULL != digest_ctx)
     {
-        return;
+        EVP_MD_CTX_free(digest_ctx);
+        digest_ctx = NULL;
     }
-    EVP_MD_CTX_free(digest_ctx);
-    digest_ctx = NULL;
 #if OPENSSL_VERSION_NUMBER < 0x10100000L
     EVP_cleanup();
     ERR_free_strings();
@@ -54,16 +53,20 @@ void ssl_init(void)
 {
     init_lib();
 
-    if (NULL == digest_ctx)
+    /*
+     * digest_ctx doubles as a run-once sentinel for this function.
+     */
+    if (NULL != digest_ctx)
     {
-#if OPENSSL_VERSION_NUMBER < 0x10100000L
-        ERR_load_crypto_strings();
-        OpenSSL_add_all_algorithms();
-#endif /* OpenSSL < 1.1 */
-        digest_ctx = EVP_MD_CTX_new();
-        INSIST(digest_ctx != NULL);
-        atexit(&atexit_ssl_cleanup);
+        return;
     }
+#if OPENSSL_VERSION_NUMBER < 0x10100000L
+    ERR_load_crypto_strings();
+    OpenSSL_add_all_algorithms();
+#endif /* OpenSSL < 1.1 */
+    digest_ctx = EVP_MD_CTX_new();
+    INSIST(digest_ctx != NULL);
+    atexit(&atexit_ssl_cleanup);
 }
 
 

@@ -41,7 +41,7 @@
  * Defines used by the leapseconds stuff
  */
 #define MAX_TAI 100                    /* max TAI offset (s) */
-#define L_DAY 86400U                   /* seconds per day */
+#define L_DAY 86400UL                  /* seconds per day */
 #define L_YEAR (L_DAY * 365)           /* days per year */
 #define L_LYEAR (L_YEAR + L_DAY)       /* days per leap year */
 #define L_4YEAR (L_LYEAR + 3 * L_YEAR) /* days per leap cycle */
@@ -57,7 +57,6 @@
 static char* key_file_name;       /* keys file name */
 static char* leapfile_name;       /* leapseconds file name */
 static struct stat leapfile_stat; /* leapseconds file stat() buffer */
-static int /*BOOL*/ have_leapfile = FALSE;
 static int /*BOOL*/ chck_leaphash = TRUE;
 char* stats_drift_file;         /* frequency file name */
 static char* stats_temp_file;   /* temp frequency file name */
@@ -102,11 +101,6 @@ static double prev_drift_comp; /* last frequency update */
  */
 static void record_sys_stats(void);
 void ntpd_time_stepped(void);
-static void check_leap_expiration(int, uint32_t, const time_t*);
-
-/*
- * Prototypes
- */
 #ifdef DEBUG
 void uninit_util(void);
 #endif
@@ -117,9 +111,7 @@ void uninit_util(void);
 #ifdef DEBUG
 void uninit_util(void)
 {
-#if defined(_MSC_VER) && defined(_DEBUG)
-    _CrtCheckMemory();
-#endif
+    debug_check_heap();
     if (stats_drift_file)
     {
         free(stats_drift_file);
@@ -140,14 +132,11 @@ void uninit_util(void)
     filegen_unregister("protostats");
 #ifdef AUTOKEY
     filegen_unregister("cryptostats");
-#endif /* AUTOKEY */
+#endif
 #ifdef DEBUG_TIMING
     filegen_unregister("timingstats");
-#endif /* DEBUG_TIMING */
-
-#if defined(_MSC_VER) && defined(_DEBUG)
-    _CrtCheckMemory();
 #endif
+    debug_check_heap();
 }
 #endif /* DEBUG */
 
@@ -237,10 +226,8 @@ void write_stats(void)
      * silently ignored.
      */
     if ((errno == 0) && (setpriority(PRIO_PROCESS, 0, -20) == 0))
-    {
-        prio_set = 1;
-    } /* overdrive */
-#endif /* VMS */
+        prio_set = 1; /* overdrive */
+#endif                /* VMS */
 #ifdef HAVE_GETCLOCK
     (void)getclock(TIMEOFDAY, &ts);
     tv.tv_sec = ts.tv_sec;
@@ -249,16 +236,12 @@ void write_stats(void)
     GETTIMEOFDAY(&tv, (struct timezone*)NULL);
 #endif /* not HAVE_GETCLOCK */
     if (ntp_set_tod(&tv, (struct timezone*)NULL) != 0)
-    {
         msyslog(LOG_ERR, "can't sync battery time: %m");
-    }
 #if !defined(VMS)
     if (prio_set)
-    {
-        setpriority(PRIO_PROCESS, 0, o_prio);
-    } /* downshift */
-#endif /* VMS */
-#endif /* DOSYNCTODR */
+        setpriority(PRIO_PROCESS, 0, o_prio); /* downshift */
+#endif                                        /* VMS */
+#endif                                        /* DOSYNCTODR */
     record_sys_stats();
     if (stats_drift_file != 0)
     {
@@ -292,21 +275,17 @@ void write_stats(void)
         (void)fclose(fp);
         /* atomic */
 #ifdef SYS_WINNT
-        if (_unlink(stats_drift_file))
-        { /* rename semantics differ under NT */
+        if (_unlink(stats_drift_file)) /* rename semantics differ under NT */
             msyslog(LOG_WARNING,
                     "Unable to remove prior drift file %s, %m",
                     stats_drift_file);
-        }
 #endif /* SYS_WINNT */
 
 #ifndef NO_RENAME
         if (rename(stats_temp_file, stats_drift_file))
-        {
             msyslog(LOG_WARNING,
                     "Unable to rename temp drift file %s to %s, %m",
                     stats_temp_file, stats_drift_file);
-        }
 #else
         /* we have no rename NFS of ftp in use */
         if ((fp = fopen(stats_drift_file, "w")) ==
@@ -350,7 +329,7 @@ allow_config(
     u_int option,
     int /*BOOL*/ cmdopt)
 {
-    static u_int seen = 0U; /* stat options previously set */
+    static u_int seen = 0; /* stat options previously set */
     u_int mask;
     int retv;
 
@@ -450,7 +429,7 @@ void stats_config(
         {
             break;
         }
-        if (!value || (0 == (len = strlen(value))))
+        if (!value || 0 == (len = strlen(value)))
         {
             free(stats_drift_file);
             free(stats_temp_file);
@@ -527,7 +506,7 @@ void stats_config(
             break;
         }
         /* Add a DIR_SEP unless we already have one. */
-        if ((0 == len) || (DIR_SEP == value[len - 1]))
+        if (0 == len || DIR_SEP == value[len - 1])
         {
             dirsep_or_nul = '\0';
         }
@@ -565,39 +544,16 @@ void stats_config(
      * valid or the leapfile line in ntp.conf must have ignorehash.
      */
     case STATS_LEAP_FILE:
-        if ((NULL == value) || (0 == (len = strlen(value))))
+        if (NULL == value || 0 == (len = strlen(value)))
         {
             break;
         }
         leapfile_name = erealloc(leapfile_name, len + 1);
         memcpy(leapfile_name, value, len + 1);
         chck_leaphash = optflag;
-
-        if (leapsec_load_file(
-                leapfile_name, &leapfile_stat,
-                TRUE, TRUE, chck_leaphash))
-        {
-            leap_signature_t lsig;
-
-            get_systime(&now);
-            time(&ttnow);
-            leapsec_getsig(&lsig);
-            mprintf_event(EVNT_TAI, NULL,
-                          "%d leap %s expire%s %s",
-                          lsig.taiof,
-                          fstostr(lsig.ttime),
-                          leapsec_expired(now.l_ui, NULL)
-                              ? "d"
-                              : "s",
-                          fstostr(lsig.etime));
-
-            have_leapfile = TRUE;
-
-            /* force an immediate daily expiration check of
-             * the leap seconds table
-             */
-            check_leap_expiration(TRUE, now.l_ui, &ttnow);
-        }
+        get_systime(&now);
+        time(&ttnow);
+        check_leap_file(TRUE, now.l_ui, &ttnow);
         break;
 
     default:
@@ -674,9 +630,7 @@ void record_loop_stats(
     u_long day;
 
     if (!stats_control)
-    {
         return;
-    }
 
     get_systime(&now);
     filegen_setup(&loopstats, now.l_ui);
@@ -710,9 +664,7 @@ void record_clock_stats(
     u_long day;
 
     if (!stats_control)
-    {
         return;
-    }
 
     get_systime(&now);
     filegen_setup(&clockstats, now.l_ui);
@@ -738,15 +690,13 @@ int mprintf_clock_stats(
 {
     va_list ap;
     int rc;
-    char msg[512U];
+    char msg[512];
 
     va_start(ap, fmt);
     rc = mvsnprintf(msg, sizeof(msg), fmt, ap);
     va_end(ap);
     if (stats_control)
-    {
         record_clock_stats(addr, msg);
-    }
 
     return rc;
 }
@@ -786,18 +736,14 @@ void record_raw_stats(
     u_long day;
 
     if (!stats_control)
-    {
         return;
-    }
 
     /*
      * Mode 6 and mode 7 packets do not have the format of normal
      * NTP packets and will log garbage.  So don't.  [Bug 3774]
      */
-    if ((MODE_CONTROL == mode) || (MODE_PRIVATE == mode))
-    {
+    if (MODE_CONTROL == mode || MODE_PRIVATE == mode)
         return;
-    }
 
     get_systime(&now);
     filegen_setup(&rawstats, now.l_ui);
@@ -853,9 +799,7 @@ void record_sys_stats(void)
     u_long day;
 
     if (!stats_control)
-    {
         return;
-    }
 
     get_systime(&now);
     filegen_setup(&sysstats, now.l_ui);
@@ -892,9 +836,7 @@ void record_proto_stats(
     u_long day;
 
     if (!stats_control)
-    {
         return;
-    }
 
     get_systime(&now);
     filegen_setup(&protostats, now.l_ui);
@@ -928,9 +870,7 @@ void record_crypto_stats(
     u_long day;
 
     if (!stats_control)
-    {
         return;
-    }
 
     get_systime(&now);
     filegen_setup(&cryptostats, now.l_ui);
@@ -939,15 +879,11 @@ void record_crypto_stats(
     if (cryptostats.fp != NULL)
     {
         if (addr == NULL)
-        {
             fprintf(cryptostats.fp, "%lu %s 0.0.0.0 %s\n",
                     day, ulfptoa(&now, 3), text);
-        }
         else
-        {
             fprintf(cryptostats.fp, "%lu %s %s %s\n",
                     day, ulfptoa(&now, 3), stoa(addr), text);
-        }
         fflush(cryptostats.fp);
     }
 }
@@ -972,9 +908,7 @@ void record_timing_stats(
     u_long day;
 
     if (!stats_control)
-    {
         return;
-    }
 
     get_systime(&now);
     filegen_setup(&timingstats, now.l_ui);
@@ -984,9 +918,7 @@ void record_timing_stats(
     {
         fprintf(timingstats.fp, "%lu %s %s\n", day, lfptoa(&now, 3), text);
         if (++flshcnt % 100 == 0)
-        {
             fflush(timingstats.fp);
-        }
     }
 }
 #endif
@@ -1007,64 +939,19 @@ void check_leap_file(
     uint32_t ntptime,
     const time_t* systime)
 {
-    /* just do nothing if there is no leap file */
-    if (!(leapfile_name && *leapfile_name))
-    {
-        return;
-    }
+    leap_signature_t lsig;
 
-    /* try to load leapfile, force it if no leapfile loaded yet */
-    if (leapsec_load_file(
-            leapfile_name, &leapfile_stat,
-            !have_leapfile, is_daily_check, chck_leaphash))
+    if (leapsec_load_file(leapfile_name, &leapfile_stat, chck_leaphash))
     {
-        have_leapfile = TRUE;
-    }
-    else if (!have_leapfile)
-    {
-        return;
-    }
-
-    check_leap_expiration(is_daily_check, ntptime, systime);
-}
-
-/*
- * check expiration of a loaded leap table
- */
-static void
-check_leap_expiration(
-    int is_daily_check,
-    uint32_t ntptime,
-    const time_t* systime)
-{
-    static const char* const logPrefix = "leapsecond file";
-    int rc;
-
-    /* test the expiration of the leap data and log with proper
-     * level and frequency (once/hour or once/day, depending on the
-     * state.
-     */
-    rc = leapsec_daystolive(ntptime, systime);
-    if (rc == 0)
-    {
-        msyslog(LOG_WARNING,
-                "%s ('%s'): will expire in less than one day",
-                logPrefix, leapfile_name);
-    }
-    else if (is_daily_check && (rc < 28))
-    {
-        if (rc < 0)
-        {
-            msyslog(LOG_ERR,
-                    "%s ('%s'): expired %d day%s ago",
-                    logPrefix, leapfile_name, -rc, (rc == -1 ? "" : "s"));
-        }
-        else
-        {
-            msyslog(LOG_WARNING,
-                    "%s ('%s'): will expire in less than %d days",
-                    logPrefix, leapfile_name, 1 + rc);
-        }
+        leapsec_getsig(&lsig);
+        mprintf_event(EVNT_TAI, NULL, "%d leap %s expire%s %s",
+                      lsig.taiof, fstostr(lsig.ttime),
+                      leapsec_expired(ntptime, NULL)
+                          ? "d"
+                          : "s",
+                      fstostr(lsig.etime));
+        /* Force an immediate expiration check of the leap table */
+        check_leap_expiration(leapfile_name, is_daily_check, ntptime, systime);
     }
 }
 
@@ -1079,9 +966,7 @@ void getauthkeys(
 
     len = strlen(keyfile);
     if (!len)
-    {
         return;
-    }
 
 #ifndef SYS_WINNT
     key_file_name = erealloc(key_file_name, len + 1);
@@ -1089,9 +974,7 @@ void getauthkeys(
 #else
     key_file_name = erealloc(key_file_name, _MAX_PATH);
     if (len + 1 > _MAX_PATH)
-    {
         return;
-    }
     if (!ExpandEnvironmentStrings(keyfile, key_file_name,
                                   _MAX_PATH))
     {
@@ -1113,9 +996,7 @@ void getauthkeys(
 void rereadkeys(void)
 {
     if (NULL != key_file_name)
-    {
         authreadkeys(key_file_name);
-    }
 }
 
 
@@ -1141,16 +1022,12 @@ char* fstostr(
 
     LIB_GETBUF(buf);
     if (ntpcal_ntp_to_date(&tm, (u_int32)ntp_stamp, NULL) < 0)
-    {
         snprintf(buf, LIB_BUFLENGTH, "ntpcal_ntp_to_date: %ld: range error",
                  (long)ntp_stamp);
-    }
     else
-    {
         snprintf(buf, LIB_BUFLENGTH, "%04d%02d%02d%02d%02d",
                  tm.year, tm.month, tm.monthday,
                  tm.hour, tm.minute);
-    }
     return buf;
 }
 
@@ -1187,7 +1064,7 @@ void append_flagstr(
     size_t sz,
     const char* text)
 {
-    if ('\0' != flagstr[0U])
+    if ('\0' != flagstr[0])
     {
         strlcat(flagstr, ",", sz);
     }

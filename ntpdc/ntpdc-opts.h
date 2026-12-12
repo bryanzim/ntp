@@ -93,9 +93,9 @@ Choke Me.
 /** count of all options for ntpdc */
 #define OPTION_CT 16
 /** ntpdc version */
-#define NTPDC_VERSION "4.3.109"
+#define NTPDC_VERSION "4.3.110"
 /** Full ntpdc version text */
-#define NTPDC_FULL_VERSION "ntpdc 4.3.109"
+#define NTPDC_FULL_VERSION "ntpdc 4.3.110"
 
 /**
  *  Interface defines for all options.  Replace "n" with the UPPER_CASED

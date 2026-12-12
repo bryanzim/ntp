@@ -11,14 +11,12 @@
 #ifndef NTP_LEAPSEC_H
 #define NTP_LEAPSEC_H
 
-#include "ntp_types.h"
-
 struct stat;
 
 
-/* function pointer types. Note that 'fprintf' and 'getc' can be casted
+/* function pointer types. Note that 'fprintf' and 'getc' can be cast
  * to the dumper resp. reader type, provided the auxiliary argument is a
- * valid FILE pointer in hat case.
+ * valid FILE pointer in that case.
  */
 typedef void (*leapsec_dumper)(void*, const char* fmt, ...);
 typedef int (*leapsec_reader)(void*);
@@ -109,7 +107,7 @@ typedef struct leap_result leap_result_t;
 
 /* The leap signature is used in two distinct circumstances, and it has
  * slightly different content in these cases:
- *  - it is used to indictae the time range covered by the leap second
+ *  - it is used to indicate the time range covered by the leap second
  *    table, and then it contains the last transition, TAI offset after
  *    the final transition, and the expiration time.
  *  - it is used to query data for AUTOKEY updates, and then it contains
@@ -153,7 +151,7 @@ typedef struct leap_smear_info leap_smear_info_t;
  * pointer will automatically copy the primary table, so it can be
  * subsequently modified.
  */
-extern leap_table_t* leapsec_get_table(int alternate);
+extern leap_table_t* leapsec_get_table(int /*BOOL*/ alternate);
 
 /* Set the current leap table. Accepts only return values from
  * 'leapsec_get_table()', so it's hard to do something wrong. Returns
@@ -174,13 +172,14 @@ extern int /*BOOL*/ leapsec_load(leap_table_t*, leapsec_reader,
 /* Dump the current leap table in readable format, using the provided
  * dump formatter function.
  */
-extern void leapsec_dump(const leap_table_t*, leapsec_dumper func, void* farg);
+extern void leapsec_dump(const leap_table_t*, leapsec_dumper func,
+                         void* farg);
 
 /* Read a leap second file from stream. This is a convenience wrapper
  * around the generic load function, 'leapsec_load()'.
  */
 extern int /*BOOL*/ leapsec_load_stream(FILE* fp, const char* fname,
-                                        int /*BOOL*/ logall, int /*BOOL*/ vhash);
+                                        int /*BOOL*/ vhash);
 
 /* Read a leap second file from file. It checks that the file exists and
  * (if 'force' is not applied) the ctime/mtime has changed since the
@@ -190,7 +189,6 @@ extern int /*BOOL*/ leapsec_load_stream(FILE* fp, const char* fname,
  * otherwise. Uses 'leapsec_load_stream()' internally.
  */
 extern int /*BOOL*/ leapsec_load_file(const char* fname, struct stat* sb,
-                                      int /*BOOL*/ force, int /*BOOL*/ logall,
                                       int /*BOOL*/ vhash);
 
 /* Get the current leap data signature. This consists of the last
