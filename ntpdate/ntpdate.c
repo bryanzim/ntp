@@ -741,14 +741,23 @@ transmit(
      * fill in the extended part of the packet and do it.
      * If not, just timestamp it and send it away.
      */
+    get_systime(&server->xmt_local);
+    if (sys_authenticate)
+    {
+        L_ADDUF(&server->xmt_local, sys_authdelay);
+    }
+    /* CSPRNG nonce on the wire; local T1 kept for offset. */
+    if (0 != ntp_client_xmt_nonce(&server->xmt))
+    {
+        server->xmt = server->xmt_local;
+    }
+    HTONL_FP(&server->xmt, &xpkt.xmt);
+
     if (sys_authenticate)
     {
         size_t len;
 
         xpkt.exten[0U] = htonl(sys_authkey);
-        get_systime(&server->xmt);
-        L_ADDUF(&server->xmt, sys_authdelay);
-        HTONL_FP(&server->xmt, &xpkt.xmt);
         len = authencrypt(sys_authkey, (u_int32*)&xpkt, LEN_PKT_NOMAC);
         sendpkt(&server->srcadr, &xpkt, (int)(LEN_PKT_NOMAC + len));
 
@@ -760,8 +769,6 @@ transmit(
     }
     else
     {
-        get_systime(&(server->xmt));
-        HTONL_FP(&server->xmt, &xpkt.xmt);
         sendpkt(&server->srcadr, &xpkt, LEN_PKT_NOMAC);
 
         if (debug > 1)
@@ -903,14 +910,17 @@ receive(
     }
 
     /*
-     * Check for a KoD (rate limiting) response, cease and decist.
+     * Check for KoD responses; cease further queries (RFC 5905 §7.4).
      */
     if ((LEAP_NOTINSYNC == PKT_LEAP(rpkt->li_vn_mode)) &&
         (STRATUM_PKT_UNSPEC == rpkt->stratum) &&
-        !memcmp("RATE", &rpkt->refid, 4))
+        (!memcmp("RATE", &rpkt->refid, 4) ||
+         !memcmp("DENY", &rpkt->refid, 4) ||
+         !memcmp("RSTR", &rpkt->refid, 4)))
     {
-        msyslog(LOG_ERR, "%s rate limit response from server.",
-                stoa(&rbufp->recv_srcadr));
+        msyslog(LOG_ERR, "%s KoD %s from server.",
+                stoa(&rbufp->recv_srcadr),
+                refid_str(rpkt->refid, -1));
         server->event_time = 0;
         complete_servers++;
         return;
@@ -949,8 +959,8 @@ receive(
     t10 = server->org;              /* pkt.xmt == t1 */
     L_SUB(&t10, &rbufp->recv_time); /* recv_time == t0*/
 
-    t23 = rec;         /* pkt.rec == t2 */
-    L_SUB(&t23, &org); /* pkt->org == t3 */
+    t23 = rec;                       /* pkt.rec == t2 */
+    L_SUB(&t23, &server->xmt_local); /* local T1 (xmt may be nonce) */
 
     /* now have (t2 - t3) and (t0 - t1).	Calculate (ci) and (di) */
     /*
