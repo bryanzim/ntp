@@ -2170,54 +2170,19 @@ void receive(
             return;
         }
 
-        /* Be conservative */
-        if (peer->flip == 0 && !L_ISEQU(&p_org, &peer->aorg))
+        /* Origin must match for every flip (incl. -1); RFC 5905 §8. */
+        if (!L_ISEQU(&p_org, peer_kod_expected_org(peer)))
         {
+            const l_fp* expect = peer_kod_expected_org(peer);
+
             peer->bogusorg++;
             msyslog(LOG_INFO,
-                    "receive: flip 0 KoD origin timestamp 0x%x.%08x from %s does not match 0x%x.%08x - ignoring.",
+                    "receive: KoD origin timestamp 0x%x.%08x from %s (flip %d) does not match 0x%x.%08x - ignoring.",
                     p_org.l_ui, p_org.l_uf,
-                    ntoa(&peer->srcadr),
-                    peer->aorg.l_ui, peer->aorg.l_uf);
+                    ntoa(&peer->srcadr), peer->flip,
+                    expect->l_ui, expect->l_uf);
             return;
         }
-        else if (peer->flip == 1 && !L_ISEQU(&p_org, &peer->borg))
-        {
-            peer->bogusorg++;
-            msyslog(LOG_INFO,
-                    "receive: flip 1 KoD origin timestamp 0x%x.%08x from %s does not match interleave 0x%x.%08x - ignoring.",
-                    p_org.l_ui, p_org.l_uf,
-                    ntoa(&peer->srcadr),
-                    peer->borg.l_ui, peer->borg.l_uf);
-            return;
-        }
-
-        /*
-         * Basic mode checks:
-         *
-         * If there is no origin timestamp, it's either an initial
-         * packet or we've already received a response to our query.
-         * Of course, should 'aorg' be all-zero because this really
-         * was the original transmit timestamp, we'll ignore this
-         * reply.  There is a window of one nanosecond once every
-         * 136 years' time where this is possible.  We currently
-         * ignore this situation, as a completely zero timestamp
-         * is (quietly?) disallowed.
-         *
-         * Otherwise, check for bogus packet in basic mode.
-         * If it is bogus, switch to interleaved mode and
-         * resynchronize, but only after confirming the packet is
-         * not bogus in symmetric interleaved mode.
-         *
-         * This could also mean somebody is forging packets claiming
-         * to be from us, attempting to cause our server to KoD us.
-         *
-         * We have earlier asserted that hisstratum cannot be 0.
-         * If hisstratum is STRATUM_UNSPEC, it means he's not sync'd.
-         */
-
-        /* XXX: FLAG_LOOPNONCE */
-        DEBUG_INSIST(0 == (FLAG_LOOPNONCE & peer->flags));
 
         if (RATEKISS == kissCode)
         {
