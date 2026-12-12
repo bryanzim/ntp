@@ -1,4 +1,6 @@
 ---
+* Gate manycast FXMIT and KB875424 NEWPASS replies with authIP;
+  reject invalid RATE ppoll before peer state commit.
 * Wire RATE KoD keyid 0, authIP before KoD/org clear, FXMIT/mobilize
   authIP, unsigned RATE, zero-rec TEST3, deferred XBOGUS, and
   peer_clear FLAG_LOOPNONCE.

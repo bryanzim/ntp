@@ -1542,6 +1542,30 @@ void receive(
                              pkt->refid,
                              rbufp->recv_length - MIN_V4_PKT_LEN, (u_char*)&pkt->exten);
 
+            /* N35: authIP before manycast-server MAC reply. */
+            if (ntp_fxmit_needs_authip_check(skeyid,
+                                             (is_authentic == AUTH_OK)) &&
+                !authistrustedip(skeyid, &rbufp->recv_srcadr))
+            {
+                DPRINTF(2, ("receive: AM_FXMIT mcast drop: authIP\n"));
+                if (ntp_authip_fail_counts_badauth())
+                {
+                    sys_badauth++;
+                }
+                {
+                    static u_long last;
+
+                    if (ntp_authip_log_allow(current_time, last,
+                                             ntp_authip_log_interval()))
+                    {
+                        msyslog(LOG_INFO,
+                                "receive: AM_FXMIT mcast authIP fail from %s",
+                                stoa(&rbufp->recv_srcadr));
+                        last = current_time;
+                    }
+                }
+                return;
+            }
             /* Bug 3596: Do we want to fuzz the reftime? */
             fast_xmit(rbufp, MODE_SERVER, skeyid, restrict_mask);
         }
@@ -1883,14 +1907,40 @@ void receive(
             if (AUTH(restrict_mask & RES_DONTTRUST,
                      is_authentic))
             {
-                fast_xmit(rbufp, MODE_PASSIVE, skeyid,
+                /* N53: authIP before signed KB875424 reply. */
+                if (ntp_fxmit_needs_authip_check(skeyid,
+                                                 (is_authentic == AUTH_OK)) &&
+                    !authistrustedip(skeyid, &rbufp->recv_srcadr))
+                {
+                    fast_xmit(rbufp, ntp_newpass_reply_mode(),
+                              ntp_authip_fail_reply_keyid(),
+                              restrict_mask);
+                    if (ntp_authip_fail_counts_badauth())
+                    {
+                        sys_badauth++;
+                    }
+                    {
+                        static u_long last;
+
+                        if (ntp_authip_log_allow(current_time, last,
+                                                 ntp_authip_log_interval()))
+                        {
+                            msyslog(LOG_INFO,
+                                    "receive: AM_NEWPASS KB875424 authIP fail from %s",
+                                    stoa(&rbufp->recv_srcadr));
+                            last = current_time;
+                        }
+                    }
+                    return;
+                }
+                fast_xmit(rbufp, ntp_newpass_reply_mode(), skeyid,
                           restrict_mask);
                 return; /* hooray */
             }
             /* HMS: Why is this next set of lines a feature? */
             if (is_authentic == AUTH_ERROR)
             {
-                fast_xmit(rbufp, MODE_PASSIVE, 0,
+                fast_xmit(rbufp, ntp_newpass_reply_mode(), 0,
                           restrict_mask);
                 sys_restricted++;
                 return;
@@ -2645,6 +2695,18 @@ void receive(
     }
 
     /*
+     * Reject invalid RATE ppoll before mutating peer timestamps
+     * (RFC 8633 §5.4).
+     */
+    if (kissCode == RATEKISS && ntp_rate_kod_peer_poll(pkt->ppoll) == 0)
+    {
+        DPRINTF(2, ("Ignoring ppoll %d RATE KoD from %s\n",
+                    pkt->ppoll, stoa(&rbufp->recv_srcadr)));
+        sys_badlength++;
+        return; /* invalid packet poll */
+    }
+
+    /*
     ** Update the state variables.
     */
     if (peer->flip == 0)
@@ -2656,32 +2718,9 @@ void receive(
     peer->xmt = p_xmt;
 
     /*
-     * Set the peer ppoll to the maximum of the packet ppoll and the
-     * peer minpoll. If a kiss-o'-death, set the peer minpoll to
-     * this maximum and advance the headway to give the sender some
-     * headroom. Very intricate.
-     */
-
-    /*
-     * Apply pkt->ppoll to the association only for non-RATE paths.
-     * RATE KoDs validate and clamp first (RFC 8633 §5.4); do not leave
-     * a raw packet poll on the peer before that.
-     */
-    if (kissCode != RATEKISS)
-    {
-        if (peer->ppoll != max(peer->minpoll, pkt->ppoll))
-        {
-            msyslog(LOG_INFO,
-                    "receive: peer->ppoll changing from %d to max(peer->minpoll (%d), pkt->ppoll (%d)) per %s",
-                    peer->ppoll, peer->minpoll, pkt->ppoll,
-                    stoa(&rbufp->recv_srcadr));
-        }
-        peer->ppoll = max(peer->minpoll, pkt->ppoll);
-    }
-
-    /*
-     * Check for any kiss codes. Note this is only used when a server
-     * responds to a client request.
+     * Kiss codes first. Do not assign peer->ppoll from pkt->ppoll
+     * before RATE validation/clamp (RFC 8633 §5.4); a rejected or
+     * clamped KoD must not leave a raw packet poll on the peer.
      */
     if (kissCode == RATEKISS)
     {
@@ -2689,14 +2728,15 @@ void receive(
 
         /*
          * RFC 8633 §5.4: validate range then clamp to NTP_MAXKODPOLL.
+         * Invalid ppoll already rejected above.
          */
         kod_poll = ntp_rate_kod_peer_poll(pkt->ppoll);
-        if (kod_poll == 0)
+        if (kod_poll != pkt->ppoll)
         {
-            DPRINTF(2, ("Ignoring ppoll %d RATE KoD from %s\n",
-                        pkt->ppoll, stoa(&rbufp->recv_srcadr)));
-            sys_badlength++;
-            return; /* invalid packet poll */
+            msyslog(LOG_INFO,
+                    "RATE KoD from %s poll %u clamped to %u (RFC 8633)",
+                    ntoa(&peer->srcadr), (unsigned)pkt->ppoll,
+                    (unsigned)kod_poll);
         }
         peer->selbroken++; /* Increment the KoD count */
         report_event(PEVNT_RATE, peer, NULL);
@@ -2740,11 +2780,18 @@ void receive(
         return;            /* Drop any other kiss code packets */
     }
 
-
     /*
-     * authIP already checked after AUTH (before org invalidate / KoD).
+     * Normal packet: set peer ppoll to max(packet ppoll, minpoll).
+     * pkt->ppoll may be 0 for data-minimized clients.
      */
-
+    if (peer->ppoll != max(peer->minpoll, pkt->ppoll))
+    {
+        msyslog(LOG_INFO,
+                "receive: peer->ppoll changing from %d to max(peer->minpoll (%d), pkt->ppoll (%d)) per %s",
+                peer->ppoll, peer->minpoll, pkt->ppoll,
+                stoa(&rbufp->recv_srcadr));
+    }
+    peer->ppoll = max(peer->minpoll, pkt->ppoll);
 
     /*
      * That was hard and I am sweaty, but the packet is squeaky
