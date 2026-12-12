@@ -12,6 +12,7 @@
 #include "ntp_control.h"
 #include "ntp_leapsec.h"
 #include "ntp_psl.h"
+#include "ntp_rfc.h"
 #include "ntp_stdlib.h"
 #include "ntp_string.h"
 #include "ntp_unixtime.h"
@@ -2514,6 +2515,24 @@ void receive(
         peer->throttle = (NTP_SHIFT + 1) * (1 << peer->minpoll);
         poll_update(peer, pkt->ppoll, 0);
         return; /* kiss-o'-death */
+    }
+    else if ((kissCode == DENYKISS) || (kissCode == RSTRKISS))
+    {
+        /*
+         * RFC 5905 §7.4: DENY and RSTR require demobilization and
+         * cessation of further client packets to that server.
+         */
+        const char* kod = (kissCode == DENYKISS) ? "DENY" : "RSTR";
+
+        peer->selbroken++;
+        report_event(PEVNT_DENY, peer, kod);
+        peer_clear(peer, kod);
+        /* Always demobilize (RFC 5905 §7.4), including FLAG_CONFIG. */
+        if (ntp_kod_deny_should_unpeer(peer->flags))
+        {
+            unpeer(peer);
+        }
+        return;
     }
     else if (kissCode != NOKISS)
     {
