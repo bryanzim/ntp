@@ -24,6 +24,7 @@
 #include "ntpd.h"
 
 #include <signal.h>
+#include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
 #ifdef HAVE_NETINET_IN_H
@@ -209,6 +210,36 @@ u_long numresppkts; /* number of resp packets sent with data */
  * lazy way to count errors, indexed by the error code
  */
 u_long errorcounter[MAX_INFO_ERR + 1];
+
+/* Rate-limited mode-7 handler FMT / keyid LOG_INFO (N79/N83). */
+static void
+mode7_handler_info_log(
+    int use_info,
+    const char* fmt,
+    ...)
+{
+    static u_long last;
+    va_list ap;
+    int prio;
+
+    if (use_info)
+    {
+        if (!ntp_authip_log_allow(current_time, last,
+                                  ntp_authip_log_interval()))
+        {
+            return;
+        }
+        prio = LOG_INFO;
+        last = current_time;
+    }
+    else
+    {
+        prio = LOG_ERR;
+    }
+    va_start(ap, fmt);
+    mvsyslog(prio, fmt, ap);
+    va_end(ap);
+}
 
 /*
  * A hack.  To keep the authentication module clear of ntp-ism's, we
@@ -1839,7 +1870,8 @@ setclr_flags(
 
     if (INFO_NITEMS(inpkt->err_nitems) > 1)
     {
-        msyslog(LOG_ERR, "setclr_flags: err_nitems > 1");
+        mode7_handler_info_log(ntp_mode7_handler_fmt_log_info(),
+                               "setclr_flags: err_nitems > 1");
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -1851,11 +1883,12 @@ setclr_flags(
                   SYS_FLAG_NTP | SYS_FLAG_KERNEL | SYS_FLAG_MONITOR |
                   SYS_FLAG_FILEGEN | SYS_FLAG_AUTH | SYS_FLAG_CAL))
     {
-        msyslog(LOG_ERR, "setclr_flags: extra flags: %#x",
-                flags & ~(SYS_FLAG_BCLIENT | SYS_FLAG_PPS |
-                          SYS_FLAG_NTP | SYS_FLAG_KERNEL |
-                          SYS_FLAG_MONITOR | SYS_FLAG_FILEGEN |
-                          SYS_FLAG_AUTH | SYS_FLAG_CAL));
+        mode7_handler_info_log(ntp_mode7_handler_fmt_log_info(),
+                               "setclr_flags: extra flags: %#x",
+                               flags & ~(SYS_FLAG_BCLIENT | SYS_FLAG_PPS |
+                                         SYS_FLAG_NTP | SYS_FLAG_KERNEL |
+                                         SYS_FLAG_MONITOR | SYS_FLAG_FILEGEN |
+                                         SYS_FLAG_AUTH | SYS_FLAG_CAL));
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -2201,7 +2234,8 @@ do_restrict(
 
     if (bad)
     {
-        msyslog(LOG_ERR, "%s: bad = 0x%x", __func__, bad);
+        mode7_handler_info_log(ntp_mode7_handler_fmt_log_info(),
+                               "%s: bad = 0x%x", __func__, bad);
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -2301,7 +2335,8 @@ reset_stats(
 
     if (INFO_NITEMS(inpkt->err_nitems) > 1)
     {
-        msyslog(LOG_ERR, "reset_stats: err_nitems > 1");
+        mode7_handler_info_log(ntp_mode7_handler_fmt_log_info(),
+                               "reset_stats: err_nitems > 1");
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -2311,8 +2346,9 @@ reset_stats(
 
     if (flags & ~RESET_ALLFLAGS)
     {
-        msyslog(LOG_ERR, "reset_stats: reset leaves %#lx",
-                flags & ~RESET_ALLFLAGS);
+        mode7_handler_info_log(ntp_mode7_handler_fmt_log_info(),
+                               "reset_stats: reset leaves %#lx",
+                               flags & ~RESET_ALLFLAGS);
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -2663,7 +2699,8 @@ do_setclr_trap(
      */
     if (INFO_NITEMS(inpkt->err_nitems) > 1)
     {
-        msyslog(LOG_ERR, "do_setclr_trap: err_nitems > 1");
+        mode7_handler_info_log(ntp_mode7_handler_fmt_log_info(),
+                               "do_setclr_trap: err_nitems > 1");
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -2770,8 +2807,9 @@ set_keyid_checked(
     /* restrict ourselves to one item only */
     if (INFO_NITEMS(inpkt->err_nitems) > 1)
     {
-        msyslog(LOG_ERR, "set_keyid_checked[%s]: err_nitems > 1",
-                what);
+        mode7_handler_info_log(ntp_mode7_handler_fmt_log_info(),
+                               "set_keyid_checked[%s]: err_nitems > 1",
+                               what);
         req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
         return;
     }
@@ -2783,8 +2821,9 @@ set_keyid_checked(
     /* validate the new key id, claim data error on failure */
     if ((tmpkey < 1) || (tmpkey > NTP_MAXKEY) || !auth_havekey(tmpkey) || !auth_approve_mgmt_key(tmpkey, what))
     {
-        msyslog(LOG_ERR, "set_keyid_checked[%s]: invalid key id: %ld",
-                what, (long)tmpkey);
+        mode7_handler_info_log(ntp_mode7_keyid_reject_log_info(),
+                               "set_keyid_checked[%s]: invalid key id: %ld",
+                               what, (long)tmpkey);
         req_ack(srcadr, inter, inpkt, INFO_ERR_NODATA);
         return;
     }
@@ -3054,7 +3093,8 @@ set_clock_fudge(
                 (CLK_HAVEFLAG1 | CLK_HAVEFLAG2 | CLK_HAVEFLAG3 | CLK_HAVEFLAG4);
             break;
         default:
-            msyslog(LOG_ERR, "set_clock_fudge: default!");
+            mode7_handler_info_log(ntp_mode7_handler_fmt_log_info(),
+                                   "set_clock_fudge: default!");
             req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
             return;
         }

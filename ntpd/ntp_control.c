@@ -817,6 +817,27 @@ static keyid_t res_keyid;
 
 static u_char res_async; /* sending async trap response? */
 
+/* Rate-limited mode-6 framing LOG_INFO (N81). */
+static void
+mode6_fmt_log(
+    const char* why,
+    sockaddr_u* src)
+{
+    static u_long last;
+
+    if (!ntp_mode6_fmt_log_info())
+    {
+        return;
+    }
+    if (!ntp_authip_log_allow(current_time, last,
+                              ntp_authip_log_interval()))
+    {
+        return;
+    }
+    msyslog(LOG_INFO, "mode6: %s from %s", why, stoa(src));
+    last = current_time;
+}
+
 /*
  * Pointers for saving state when decoding request packets
  */
@@ -1208,6 +1229,7 @@ void process_control(
         {
             sys_badlength++;
         }
+        mode6_fmt_log("short control packet", rmt_addr);
         return;
     }
 
@@ -1229,6 +1251,7 @@ void process_control(
         {
             sys_badlength++;
         }
+        mode6_fmt_log("invalid control framing", rmt_addr);
         return;
     }
 
@@ -1242,6 +1265,7 @@ void process_control(
         {
             sys_badlength++;
         }
+        mode6_fmt_log("bad control version", rmt_addr);
         return;
     }
 
@@ -1286,6 +1310,7 @@ void process_control(
         {
             sys_badlength++;
         }
+        mode6_fmt_log("control data too short", rmt_addr);
         return;
     }
 
