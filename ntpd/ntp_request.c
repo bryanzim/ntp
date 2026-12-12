@@ -14,10 +14,12 @@
 
 #include "ntp_assert.h"
 #include "ntp_control.h"
+#include "ntp_ctl_replay.h"
 #include "ntp_if.h"
 #include "ntp_io.h"
 #include "ntp_refclock.h"
 #include "ntp_request.h"
+#include "ntp_rfc.h"
 #include "ntp_stdlib.h"
 #include "ntpd.h"
 
@@ -276,6 +278,11 @@ req_ack(
      */
     sendpkt(srcadr, inter, -1, (struct pkt*)&rpkt, RESP_HEADER_SIZE);
     errorcounter[errcode]++;
+    if (errcode == INFO_ERR_FMT &&
+        ntp_mode7_req_ack_fmt_counts_badlength())
+    {
+        sys_badlength++;
+    }
 }
 
 
@@ -459,11 +466,15 @@ void process_private(
         NLOG(NLOG_SYSEVENT)
         if (current_time >= quiet_until)
         {
-            msyslog(LOG_ERR,
+            msyslog(ntp_mode7_drop_test_log_info() ? LOG_INFO : LOG_ERR,
                     "process_private: drop test %d"
                     " failed, pkt from %s",
                     ec, stoa(srcadr));
             quiet_until = current_time + 60;
+        }
+        if (ntp_mode7_fmt_counts_badlength())
+        {
+            sys_badlength++;
         }
         return;
     }
@@ -600,12 +611,10 @@ void process_private(
                             (mac_len + sizeof(inpkt->tstamp)));
 
         /*
-         * If this guy is restricted from doing this, don't let
-         * him.  If the wrong key was used, or packet doesn't
-         * have mac, return.  Also enforce key IP ACLs the same
-         * way mode 6 does via authistrustedip().
+         * Pre-MAC checks: auth bit, keyid match, MD5 reject.
+         * authIP runs after MAC verify (N64).
          */
-        if (!INFO_IS_AUTH(inpkt->auth_seq) || !info_auth_keyid || (ntohl(tailinpkt->keyid) != info_auth_keyid) || !authistrustedip(info_auth_keyid, srcadr)
+        if (!INFO_IS_AUTH(inpkt->auth_seq) || !info_auth_keyid || (ntohl(tailinpkt->keyid) != info_auth_keyid)
 #ifdef OPENSSL
             || NID_md5 == auth_getkeytype(info_auth_keyid)
 #endif
@@ -622,15 +631,20 @@ void process_private(
                     info_auth_keyid,
                     ntohl(tailinpkt->keyid), (u_long)mac_len);
 #endif
+            if (ntp_mode7_premac_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
             req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
             return;
         }
         if (recv_len > REQ_LEN_NOMAC + MAX_MAC_LEN)
         {
             DPRINTF(5, ("bad pkt length %zu\n", recv_len));
-            msyslog(LOG_ERR,
+            msyslog(ntp_mode7_badlen_log_info() ? LOG_INFO : LOG_ERR,
                     "process_private: bad pkt length %zu",
                     recv_len);
+            /* INFO_ERR_FMT bumps sys_badlength in req_ack (N72/N77). */
             req_ack(srcadr, inter, inpkt, INFO_ERR_FMT);
             return;
         }
@@ -652,6 +666,11 @@ void process_private(
                         " nomodify restriction",
                         ntoa(srcadr));
             }
+            else if (ntp_mode7_nokey_badauth_when_mod_okay(
+                         mod_okay, 0))
+            {
+                sys_badauth++;
+            }
             req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
             return;
         }
@@ -659,30 +678,96 @@ void process_private(
         /*
          * calculate absolute time difference between xmit time stamp
          * and receive time stamp.  If too large, too bad.
+         * Capture wire tstamp before host conversion for replay (N67).
          */
-        NTOHL_FP(&tailinpkt->tstamp, &ftmp);
-        L_SUB(&ftmp, &rbufp->recv_time);
-        LFPTOD(&ftmp, dtemp);
-        if (fabs(dtemp) > INFO_TS_MAXSKEW)
         {
-            /*
-             * He's a loser.  Tell him.
-             */
-            DPRINTF(5, ("xmit/rcv timestamp delta %g > INFO_TS_MAXSKEW %g\n",
-                        dtemp, INFO_TS_MAXSKEW));
-            req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
-            return;
-        }
+            u_int32 tstamp_ui = tailinpkt->tstamp.l_ui;
+            u_int32 tstamp_uf = tailinpkt->tstamp.l_uf;
+            void* digest = (char*)&tailinpkt->keyid + sizeof(keyid_t);
+            size_t digest_len = mac_len - sizeof(keyid_t);
 
-        /*
-         * So far so good.  See if decryption works out okay.
-         */
-        if (!authdecrypt(info_auth_keyid, (u_int32*)inpkt,
-                         recv_len - mac_len, mac_len))
-        {
-            DPRINTF(5, ("authdecrypt failed\n"));
-            req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
-            return;
+            NTOHL_FP(&tailinpkt->tstamp, &ftmp);
+            L_SUB(&ftmp, &rbufp->recv_time);
+            LFPTOD(&ftmp, dtemp);
+            if (fabs(dtemp) > INFO_TS_MAXSKEW)
+            {
+                /*
+                 * He's a loser.  Tell him.
+                 */
+                DPRINTF(5, ("xmit/rcv timestamp delta %g > INFO_TS_MAXSKEW %g\n",
+                            dtemp, INFO_TS_MAXSKEW));
+                if (ntp_mode7_premac_fail_counts_badauth())
+                {
+                    sys_badauth++;
+                }
+                req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
+                return;
+            }
+
+            /*
+             * So far so good.  See if decryption works out okay.
+             */
+            if (!authdecrypt(info_auth_keyid, (u_int32*)inpkt,
+                             recv_len - mac_len, mac_len))
+            {
+                DPRINTF(5, ("authdecrypt failed\n"));
+                if (ntp_authip_fail_counts_badauth())
+                {
+                    sys_badauth++;
+                }
+                req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
+                return;
+            }
+
+            /* authIP after MAC (N64). */
+            if (!authistrustedip(info_auth_keyid, srcadr))
+            {
+                DPRINTF(5, ("mode7 authIP fail\n"));
+                if (ntp_authip_fail_counts_badauth())
+                {
+                    sys_badauth++;
+                }
+                {
+                    static u_long last_authip_log;
+
+                    if (ntp_authip_fail_log_with_source() &&
+                        ntp_authip_log_allow(current_time, last_authip_log,
+                                             ntp_authip_log_interval()))
+                    {
+                        msyslog(LOG_INFO,
+                                "mode7: authIP fail from %s",
+                                stoa(srcadr));
+                        last_authip_log = current_time;
+                    }
+                }
+                req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
+                return;
+            }
+
+            /* Replay cache keyed on wire tstamp (N65/N67). */
+            if (ctl_replay_seen_mode7(info_auth_keyid, tstamp_ui,
+                                      tstamp_uf, digest, digest_len))
+            {
+                DPRINTF(5, ("mode7 AUTH replay\n"));
+                if (ntp_ctl_replay_counts_badauth())
+                {
+                    sys_badauth++;
+                }
+                {
+                    static u_long last_replay_log;
+
+                    if (ntp_authip_log_allow(current_time, last_replay_log,
+                                             ntp_authip_log_interval()))
+                    {
+                        msyslog(LOG_INFO,
+                                "mode7: AUTH replay from %s",
+                                stoa(srcadr));
+                        last_replay_log = current_time;
+                    }
+                }
+                req_ack(srcadr, inter, inpkt, INFO_ERR_AUTH);
+                return;
+            }
         }
     }
 

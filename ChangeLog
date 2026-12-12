@@ -1,4 +1,6 @@
 ---
+* Add mode-6/7 AUTH replay caches (N65); bump sys_badauth/sys_badlength
+  on control-plane auth and framing drops; authIP after MAC verify.
 * Reject zero org and clear sntp xmt after accept (N5); gate receive
   on ntp_version_acceptable (N13); drop invalid ppoll via
   ntp_ppoll_acceptable.

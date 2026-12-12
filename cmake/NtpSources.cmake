@@ -140,6 +140,7 @@ set(NTP_NTPD_SOURCES
     ntpd/ntpsim.c
     ntpd/ntp_config.c
     ntpd/ntp_control.c
+    ntpd/ntp_ctl_replay.c
     ntpd/ntp_crypto.c
     ntpd/ntp_filegen.c
     ntpd/ntp_io.c

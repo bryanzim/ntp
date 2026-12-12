@@ -250,6 +250,7 @@ libntpd_a_SOURCES =		\
 	jupiter.h		\
 	ntp_clockdev.c		\
 	ntp_control.c		\
+	ntp_ctl_replay.c	\
 	ntp_crypto.c		\
 	ntp_filegen.c		\
 	ntp_leapsec.c		\

@@ -19,9 +19,11 @@
 #include "ntp_config.h"
 #include "ntp_control.h"
 #include "ntp_crypto.h"
+#include "ntp_ctl_replay.h"
 #include "ntp_io.h"
 #include "ntp_leapsec.h"
 #include "ntp_refclock.h"
+#include "ntp_rfc.h"
 #include "ntp_stdlib.h"
 #include "ntp_unixtime.h"
 #include "ntpd.h"
@@ -1202,6 +1204,10 @@ void process_control(
     {
         DPRINTF(1, ("Short control packet\n"));
         numctltooshort++;
+        if (ntp_mode6_fmt_counts_badlength())
+        {
+            sys_badlength++;
+        }
         return;
     }
 
@@ -1219,6 +1225,10 @@ void process_control(
             numctlinputerr++;
         if (pkt->offset != 0)
             numctlbadoffset++;
+        if (ntp_mode6_fmt_counts_badlength())
+        {
+            sys_badlength++;
+        }
         return;
     }
 
@@ -1228,6 +1238,10 @@ void process_control(
         DPRINTF(1, ("unknown version %d in control packet\n",
                     res_version));
         numctlbadversion++;
+        if (ntp_mode6_fmt_counts_badlength())
+        {
+            sys_badlength++;
+        }
         return;
     }
 
@@ -1268,6 +1282,10 @@ void process_control(
     {
         ctl_error(CERR_BADFMT);
         numctldatatooshort++;
+        if (ntp_mode6_fmt_counts_badlength())
+        {
+            sys_badlength++;
+        }
         return;
     }
 
@@ -1280,26 +1298,77 @@ void process_control(
         maclen >= MIN_MAC_LEN && maclen <= MAX_MAC_LEN &&
         sys_authenticate)
     {
+        void* digest;
+        size_t digest_len;
+
         res_authenticate = TRUE;
         pkid = (void*)((char*)pkt + properlen);
         res_keyid = ntohl(*pkid);
+        digest = (char*)pkid + sizeof(keyid_t);
+        digest_len = maclen - sizeof(keyid_t);
         DPRINTF(3, ("recv_len %d, properlen %d, wants auth with keyid %08x, MAC length=%zu\n",
                     rbufp->recv_length, properlen, res_keyid,
                     maclen));
 
-        if (!authistrustedip(res_keyid, &rbufp->recv_srcadr))
-            DPRINTF(3, ("invalid keyid %08x\n", res_keyid));
-        else if (authdecrypt(res_keyid, (u_int32*)pkt,
-                             rbufp->recv_length - maclen,
-                             maclen))
-        {
-            res_authokay = TRUE;
-            DPRINTF(3, ("authenticated okay\n"));
-        }
-        else
+        /* MAC first, then authIP (N64), then replay cache (N65). */
+        if (!authdecrypt(res_keyid, (u_int32*)pkt,
+                         rbufp->recv_length - maclen, maclen))
         {
             res_keyid = 0;
             DPRINTF(3, ("authentication failed\n"));
+            if (ntp_authip_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
+        }
+        else if (!authistrustedip(res_keyid, &rbufp->recv_srcadr))
+        {
+            DPRINTF(3, ("invalid keyid %08x\n", res_keyid));
+            res_keyid = 0;
+            if (ntp_authip_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            {
+                static u_long last_authip_log;
+
+                if (ntp_authip_fail_log_with_source() &&
+                    ntp_authip_log_allow(current_time, last_authip_log,
+                                         ntp_authip_log_interval()))
+                {
+                    msyslog(LOG_INFO,
+                            "mode6: authIP fail from %s",
+                            stoa(&rbufp->recv_srcadr));
+                    last_authip_log = current_time;
+                }
+            }
+        }
+        else if (ctl_replay_seen_mode6(res_keyid, ntohs(pkt->sequence),
+                                       digest, digest_len))
+        {
+            DPRINTF(3, ("mode6 AUTH replay\n"));
+            res_keyid = 0;
+            if (ntp_ctl_replay_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            {
+                static u_long last_replay_log;
+
+                if (ntp_authip_log_allow(current_time, last_replay_log,
+                                         ntp_authip_log_interval()))
+                {
+                    msyslog(LOG_INFO,
+                            "mode6: AUTH replay from %s",
+                            stoa(&rbufp->recv_srcadr));
+                    last_replay_log = current_time;
+                }
+            }
+        }
+        else
+        {
+            res_authokay = TRUE;
+            DPRINTF(3, ("authenticated okay\n"));
         }
     }
 
@@ -1324,6 +1393,10 @@ void process_control(
 #endif
                                           ))
             {
+                if (ntp_authip_fail_counts_badauth())
+                {
+                    sys_badauth++;
+                }
                 ctl_error(CERR_PERMISSION);
                 return;
             }
