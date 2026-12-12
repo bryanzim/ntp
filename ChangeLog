@@ -1,4 +1,12 @@
 ---
+* Validate KoD origin with peer_kod_expected_org for all flip states.
+* Document BCP minsane/minclock defaults and single-source override.
+* Reject MAC keys shorter than 16 octets in authreadkeys.
+* Apply RES_BCP_DEFAULT / RES_BCP_SOURCE at restrict init.
+* Disable Autokey by default in autoconf (RFC 8633).
+* Prefer AES-CMAC in ntp-keygen -M; omit MD5 when rejected.
+* Enforce RFC 7822 EF minima in sntp.
+
 * Fix ctl_putsys #endif/u_int declaration after cherry-pick.
 * [Bug RFC5905] Demobilize on DENY/RSTR KoD (RFC 5905 §7.4).
 * [Bug RFC8633] Clamp RATE KoD poll to 13; delay peer ppoll apply.
