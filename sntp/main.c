@@ -18,6 +18,7 @@
 #include "main.h"
 #include "networking.h"
 #include "ntp_libopts.h"
+#include "ntp_rfc.h"
 #include "utilities.h"
 
 extern const char* progname;
@@ -1238,12 +1239,10 @@ int generate_pkt(
 
     pkt_len = LEN_PKT_NOMAC;
     ZERO(*x_pkt);
+    /* Client data minimization (draft-ietf-ntp-data-minimization). */
+    ntp_minimize_client_header(x_pkt, (u_char)ntpver, 8);
     TVTOTS(tv_xmt, &xmt_fp);
     HTONL_FP(&xmt_fp, &x_pkt->xmt);
-    x_pkt->stratum = STRATUM_TO_PKT(STRATUM_UNSPEC);
-    x_pkt->ppoll = 8;
-    /* FIXME! Modus broadcast + adr. check -> bdr. pkt */
-    set_li_vn_mode(x_pkt, LEAP_NOTINSYNC, ntpver, 3);
     if (debug > 0)
     {
         printf("generate_pkt: key_id %d, key pointer %p\n", key_id, pkt_key);
