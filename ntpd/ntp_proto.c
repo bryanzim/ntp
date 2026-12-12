@@ -661,6 +661,8 @@ void receive(
     int has_mac;                           /* length of MAC field */
     int authlen;                           /* offset of MAC field */
     auth_code is_authentic = AUTH_UNKNOWN; /* Was AUTH_NONE */
+    int basic_org_accepted = 0;            /* defer aorg clear until AUTH */
+    int flip_at_entry = 0;                 /* flip before dynamic toggle (N31) */
     nak_code crypto_nak_test;              /* result of crypto-NAK check */
     int retcode = AM_NOMATCH;              /* match code */
     keyid_t skeyid = 0;                    /* key IDs */
@@ -2056,6 +2058,12 @@ void receive(
 
     peer->received++;
     peer->flash &= ~PKT_TEST_MASK;
+    /*
+     * Capture flip before timestamp checks that may toggle it for
+     * dynamic interleave; the state-commit skip must use this value
+     * so a TEST2 packet cannot bypass N11/N22 by setting flip=1 (N31).
+     */
+    flip_at_entry = peer->flip;
     if (peer->flags & FLAG_XBOGUS)
     {
         peer->flags &= ~FLAG_XBOGUS;
@@ -2084,6 +2092,18 @@ void receive(
                     ntoa(&peer->srcadr));
             return;
         }
+        /*
+         * Basic mode: zero xmt is unusable. Return before state /
+         * ppoll updates so a spoofed packet cannot wipe xmt_local
+         * or adopt ppoll (N7). Interleaved keeps TEST3 for Bug 2734.
+         */
+        if (ntp_basic_mode_drop_zero_xmt(peer->flip))
+        {
+            msyslog(LOG_INFO,
+                    "receive: zero transmit timestamp from %s",
+                    ntoa(&peer->srcadr));
+            return;
+        }
 
         /*
          * If the transmit timestamp duplicates our previous one, the
@@ -2091,8 +2111,14 @@ void receive(
          * the most recent packet, authenticated or not.
          */
     }
-    else if (((FLAG_LOOPNONCE & peer->flags) && L_ISEQU(&peer->nonce, &p_xmt)) || (!(FLAG_LOOPNONCE & peer->flags) && L_ISEQU(&peer->xmt, &p_xmt)))
+    else if (L_ISEQU(&peer->xmt, &p_xmt))
     {
+        /*
+         * Duplicate server transmit timestamp (RFC 5905 TEST1).
+         * Always compare against the previous server xmt in peer->xmt;
+         * peer->nonce is our outbound wire stamp under FLAG_LOOPNONCE
+         * and must not be used here.
+         */
         DPRINTF(2, ("receive: drop: Duplicate xmit\n"));
         peer->flash |= TEST1; /* duplicate */
         peer->oldpkt++;
@@ -2227,20 +2253,22 @@ void receive(
                     action, hm_str, ntoa(&peer->srcadr),
                     ntohl(pkt->xmt.l_ui), ntohl(pkt->xmt.l_uf));
         }
-        else if (L_ISZERO(&peer->aorg) && MODE_CLIENT != hismode && !memcmp("STEP", &peer->refid, 4))
+        else if (!L_ISEQU(&p_org, peer_expected_org(peer)))
         {
-            /* response came in just after we stepped clock, normal */
-        }
-        else if (!L_ISEQU(&p_org, &peer->aorg))
-        {
-            /* are there cases here where we should bail? */
-            /* Should we set TEST2 if we decide to try xleave? */
+            const l_fp* expect = peer_expected_org(peer);
+
+            /*
+             * RFC 5905 §8 TEST2: always require a matching origin,
+             * including after peer_clear("STEP"). The old STEP
+             * exception skipped this check and let process_packet
+             * treat an unmatched (or attacker-chosen) org as T1.
+             */
             peer->bogusorg++;
             peer->flash |= TEST2; /* bogus */
             msyslog(LOG_INFO,
                     "duplicate or replay: org 0x%x.%08x does not match 0x%x.%08x from %s@%s",
                     ntohl(pkt->org.l_ui), ntohl(pkt->org.l_uf),
-                    peer->aorg.l_ui, peer->aorg.l_uf,
+                    expect->l_ui, expect->l_uf,
                     hm_str, ntoa(&peer->srcadr));
             if (!L_ISZERO(&peer->dst) && L_ISEQU(&p_org, &peer->dst))
             {
@@ -2258,10 +2286,13 @@ void receive(
                 }
             }
         }
-        else
+        else if (!(peer->flash & PKT_TEST_MASK))
         {
-            L_CLR(&peer->aorg);
-            /* XXX: FLAG_LOOPNONCE */
+            /*
+             * Org matched: defer aorg/nonce invalidate until after
+             * AUTH succeeds so a bad-MAC reply cannot burn T1 (N26).
+             */
+            basic_org_accepted = 1;
         }
 
         /*
@@ -2364,6 +2395,20 @@ void receive(
     }
 
     /*
+     * AUTH succeeded: invalidate expected org so a replay fails TEST2.
+     * Keep xmt_local for process_packet offset math.
+     */
+    if (basic_org_accepted)
+    {
+        L_CLR(&peer->aorg);
+        if (peer->flags & FLAG_LOOPNONCE)
+        {
+            L_CLR(&peer->nonce);
+            peer->flags &= ~FLAG_LOOPNONCE;
+        }
+    }
+
+    /*
      * For broadcast packets:
      *
      * HMS: This next line never made much sense to me, even
@@ -2416,6 +2461,21 @@ void receive(
         peer->bxmt = p_xmt;
     }
 
+
+    /*
+     * Flash-failed basic-mode packets must not commit peer state
+     * or adopt ppoll (N11). Interleaved TEST2, zero-rec, or zero-xmt
+     * must not commit (N40/N43); Bug 2734 nonzero-rec TEST3 may.
+     */
+    if (ntp_basic_mode_skip_state_commit(flip_at_entry, hismode,
+                                         peer->flash) ||
+        ntp_interleave_skip_flash_commit(flip_at_entry, peer->flash,
+                                         &p_rec, &p_xmt))
+    {
+        DPRINTF(2, ("receive: drop: flash %#x before state commit from %s\n",
+                    peer->flash, ntoa(&peer->srcadr)));
+        return;
+    }
 
     /*
     ** Update the state variables.
@@ -2713,8 +2773,15 @@ void receive(
      * more flashers. Leave if the packet is not good.
      */
     process_packet(peer, pkt, rbufp->recv_length);
-    /* Bug 2734: TEST3 prevents initial interleave sync */
-    if ((~TEST3 & peer->flash) & PKT_TEST_MASK)
+    /*
+     * Keep xmt_local on any flashed reject, including TEST3-only (N7).
+     * Bug 2734: interleaved TEST3-only may still update rec/dst below.
+     */
+    if (ntp_should_clear_xmt_local(peer->flash))
+    {
+        L_CLR(&peer->xmt_local); /* T1 consumed by accepted sample */
+    }
+    if (!ntp_receive_continue_after_flash(peer->flash, peer->flip))
     {
         return;
     }
@@ -2727,9 +2794,9 @@ void receive(
 
     /*
      * In interleaved mode update the state variables. Also adjust the
-     * transmit phase to avoid crossover.
+     * transmit phase to avoid crossover. Skip zero-rec (N40).
      */
-    if (peer->flip != 0)
+    if (ntp_interleave_allow_rec_commit(peer->flip, &p_rec))
     {
         peer->rec = p_rec;
         peer->dst = rbufp->recv_time;
@@ -2984,7 +3051,8 @@ void process_packet(
         /*
          * Basic mode, otherwise known as the old fashioned way.
          *
-         * t1 = p_org, t2 = p_rec, t3 = p_xmt, t4 = peer->dst
+         * t1 = p_org (or peer->xmt_local when xmt was a CSPRNG nonce),
+         * t2 = p_rec, t3 = p_xmt, t4 = peer->dst
          */
     }
     else
@@ -2993,7 +3061,16 @@ void process_packet(
         L_SUB(&ci, &peer->dst);
         LFPTOD(&ci, t34);
         ci = p_rec; /* t2 - t1 */
-        L_SUB(&ci, &p_org);
+        if (!L_ISZERO(&peer->xmt_local))
+        {
+            /* Wire xmt was a nonce; local T1 is in xmt_local
+             * (receive() may already have cleared aorg/nonce). */
+            L_SUB(&ci, &peer->xmt_local);
+        }
+        else
+        {
+            L_SUB(&ci, &p_org);
+        }
         LFPTOD(&ci, t21);
         p_del = fabs(t21 - t34);
         p_offset = (t21 + t34) / 2.;

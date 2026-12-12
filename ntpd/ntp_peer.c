@@ -370,7 +370,7 @@ findpeer(
         {
             pkt = &rbufp->recv_pkt;
             NTOHL_FP(&pkt->org, &pkt_org);
-            if (!L_ISEQU(&p->aorg, &pkt_org) &&
+            if (!ntp_org_match_nonzero(&pkt_org, peer_expected_org(p)) &&
                 findmanycastpeer(rbufp))
             {
                 *action = AM_ERR;
