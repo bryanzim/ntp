@@ -835,12 +835,24 @@ receive(
         return;
     }
 
-    if (((PKT_MODE(rpkt->li_vn_mode) != MODE_SERVER) && (PKT_MODE(rpkt->li_vn_mode) != MODE_PASSIVE)) || (rpkt->stratum >= STRATUM_UNSPEC))
+    if ((PKT_MODE(rpkt->li_vn_mode) != MODE_SERVER) &&
+        (PKT_MODE(rpkt->li_vn_mode) != MODE_PASSIVE))
     {
         if (debug)
         {
             printf("receive: mode %d stratum %d\n",
                    PKT_MODE(rpkt->li_vn_mode), rpkt->stratum);
+        }
+        return;
+    }
+
+    /* Stratum >= 16 is never usable, even for KoD (N49). */
+    if (!ntp_wire_stratum_ok_for_kod_check(rpkt->stratum))
+    {
+        if (debug)
+        {
+            printf("receive: stratum %d out of range\n",
+                   rpkt->stratum);
         }
         return;
     }
@@ -912,18 +924,48 @@ receive(
 
     /*
      * Check for KoD responses; cease further queries (RFC 5905 §7.4).
+     * Invalid RATE ppoll must not demobilize (RFC 8633 §5.4).
      */
     if ((LEAP_NOTINSYNC == PKT_LEAP(rpkt->li_vn_mode)) &&
-        (STRATUM_PKT_UNSPEC == rpkt->stratum) &&
-        (!memcmp("RATE", &rpkt->refid, 4) ||
-         !memcmp("DENY", &rpkt->refid, 4) ||
-         !memcmp("RSTR", &rpkt->refid, 4)))
+        (STRATUM_PKT_UNSPEC == rpkt->stratum))
     {
-        msyslog(LOG_ERR, "%s KoD %s from server.",
-                stoa(&rbufp->recv_srcadr),
-                refid_str(rpkt->refid, -1));
-        server->event_time = 0;
-        complete_servers++;
+        if (!memcmp("RATE", &rpkt->refid, 4))
+        {
+            if (ntp_rate_kod_peer_poll(rpkt->ppoll) == 0)
+            {
+                if (debug)
+                {
+                    printf("receive: RATE KoD invalid ppoll %u\n",
+                           (unsigned)rpkt->ppoll);
+                }
+                return;
+            }
+            msyslog(LOG_ERR, "%s KoD %s from server.",
+                    stoa(&rbufp->recv_srcadr),
+                    refid_str(rpkt->refid, -1));
+            server->event_time = 0;
+            complete_servers++;
+            return;
+        }
+        if (!memcmp("DENY", &rpkt->refid, 4) ||
+            !memcmp("RSTR", &rpkt->refid, 4))
+        {
+            msyslog(LOG_ERR, "%s KoD %s from server.",
+                    stoa(&rbufp->recv_srcadr),
+                    refid_str(rpkt->refid, -1));
+            server->event_time = 0;
+            complete_servers++;
+            return;
+        }
+    }
+
+    /* Usable samples require wire stratum 1..15 (N49). */
+    if (!ntp_wire_stratum_usable(rpkt->stratum))
+    {
+        if (debug)
+        {
+            printf("receive: unusable stratum %d\n", rpkt->stratum);
+        }
         return;
     }
 
@@ -942,10 +984,24 @@ receive(
 
     /*
      * Make sure the server is at least somewhat sane. If not, try
-     * again.
+     * again. Zero rec/xmt are unusable (N8).
      */
-    if (L_ISZERO(&rec) || !L_ISHIS(&server->org, &rec))
+    if (ntp_basic_mode_zero_rec(0, MODE_SERVER, &rec) ||
+        (ntp_basic_mode_drop_zero_xmt(0) && L_ISZERO(&server->org)) ||
+        !L_ISHIS(&server->org, &rec))
     {
+        server->event_time = current_time + sys_timeout;
+        return;
+    }
+
+    /* Root distance must be under MAXDISPERSE (TEST7 / N19). */
+    if (!ntp_rootdist_acceptable(FPTOD(server->rootdelay),
+                                 FPTOD(server->rootdisp)))
+    {
+        if (debug)
+        {
+            printf("receive: root distance too large\n");
+        }
         server->event_time = current_time + sys_timeout;
         return;
     }

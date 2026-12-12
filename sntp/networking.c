@@ -249,6 +249,14 @@ int process_pkt(
                 func_name, PKT_VERSION(rpkt->li_vn_mode));
         return SERVER_UNUSEABLE;
     }
+    /* Zero ppoll allowed (data-min); else must be in range. */
+    if (!ntp_ppoll_acceptable(rpkt->ppoll))
+    {
+        msyslog(LOG_ERR,
+                "%s: invalid ppoll %u from %s",
+                func_name, (unsigned)rpkt->ppoll, stoa(sender));
+        return PACKET_UNUSEABLE;
+    }
     /* We want a server to sync with */
     if ((PKT_MODE(rpkt->li_vn_mode) != mode) &&
         (PKT_MODE(rpkt->li_vn_mode) != MODE_PASSIVE))
