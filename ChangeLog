@@ -1,4 +1,8 @@
 ---
+* Wire RATE KoD keyid 0, authIP before KoD/org clear, FXMIT/mobilize
+  authIP, unsigned RATE, zero-rec TEST3, deferred XBOGUS, and
+  peer_clear FLAG_LOOPNONCE.
+* Put CSPRNG Transmit Timestamps on ntpdate/sntp client wires.
 * Wire LOOPNONCE receive path: TEST1/TEST2, xmt_local T1, flash
   state-commit helpers, and manycast org match.
 * Minimize client headers in ntpd, ntpdate, and sntp.
