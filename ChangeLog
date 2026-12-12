@@ -1,6 +1,6 @@
 ---
 * Mirror sntp receive checks in ntpdate (stratum, zero-rec/xmt,
-  root-distance, RATE ppoll); reject invalid sntp reply ppoll.
+  root-distance, RATE/reply ppoll); reject invalid sntp reply ppoll.
 * Enforce sntp wire stratum 1..15, zero-rec/xmt, root-distance, and
   RATE KoD ppoll validation with KoD database backoff.
 * Rate-limit mode-6 framing and mode-7 handler/keyid rejects at

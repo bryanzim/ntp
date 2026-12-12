@@ -835,6 +835,17 @@ receive(
         return;
     }
 
+    /* Zero ppoll allowed (data-min); else must be in range. */
+    if (!ntp_ppoll_acceptable(rpkt->ppoll))
+    {
+        if (debug)
+        {
+            printf("receive: invalid ppoll %u\n",
+                   (unsigned)rpkt->ppoll);
+        }
+        return;
+    }
+
     if ((PKT_MODE(rpkt->li_vn_mode) != MODE_SERVER) &&
         (PKT_MODE(rpkt->li_vn_mode) != MODE_PASSIVE))
     {
