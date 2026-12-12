@@ -229,9 +229,25 @@ void init_restrict(void)
     restrict_def4.ippeerlimit = -1; /* Cleaner if we have C99 */
     restrict_def6.ippeerlimit = -1; /* Cleaner if we have C99 */
 
+    /*
+     * RFC 8633 Appendix A.2: default to denying mode-6 modify/trap,
+     * ephemeral peer creation, and queries until the operator opens
+     * access intentionally. Time service (mode 3/4) remains allowed.
+     */
+    restrict_def4.rflags = RES_BCP_DEFAULT;
+    restrict_def6.rflags = RES_BCP_DEFAULT;
+
     LINK_SLIST(restrictlist4, &restrict_def4, link);
     LINK_SLIST(restrictlist6, &restrict_def6, link);
     restrictcount = 2;
+
+    /*
+     * RFC 8633 Appendix A.2 also recommends:
+     *   restrict source nomodify notrap noquery
+     * so pool/ephemeral peers get a host restriction template.
+     */
+    (void)hack_restrict(RESTRICT_FLAGS, NULL, NULL, -1, RESM_SOURCE,
+                        RES_BCP_SOURCE, 0);
 }
 
 
