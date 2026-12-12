@@ -370,6 +370,7 @@ struct peer
     l_fp borg;                       /* alternate origin timestamp */
     l_fp bxmt;                       /* most recent broadcast transmit timestamp */
     l_fp nonce;                      /* Value of nonce we sent as the xmt stamp */
+    l_fp xmt_local;                  /* local T1 when wire xmt is a nonce */
     double offset;                   /* peer clock offset */
     double delay;                    /* peer roundtrip delay */
     double jitter;                   /* peer jitter (squares) */
@@ -479,6 +480,40 @@ struct peer
 #define FLAG_TSTAMP_PPS 0x10000 /* PPS source provides absolute timestamp */
 #define FLAG_LOOPNONCE 0x20000  /* Use a nonce for the loopback test */
 #define FLAG_DISABLED 0x40000   /* peer is being torn down */
+
+/*
+ * Expected origin for basic-mode TEST2: wire nonce when FLAG_LOOPNONCE
+ * is set, otherwise aorg (classic basic mode).
+ */
+static inline const l_fp*
+peer_expected_org(
+    const struct peer* peer)
+{
+    if (peer->flags & FLAG_LOOPNONCE)
+    {
+        return &peer->nonce;
+    }
+    return &peer->aorg;
+}
+
+/*
+ * Expected origin for KoD / crypto-NAK validation across basic and
+ * interleaved modes (RFC 5905 §8).
+ */
+static inline const l_fp*
+peer_kod_expected_org(
+    const struct peer* peer)
+{
+    if (peer->flip > 0)
+    {
+        return &peer->aorg;
+    }
+    if (peer->flip < 0)
+    {
+        return &peer->borg;
+    }
+    return peer_expected_org(peer);
+}
 
 /*
  * Definitions for the clear() routine.  We use memset() to clear
@@ -915,6 +950,14 @@ struct r4addr_tag
                       RES_LPTRAP | RES_KOD |        \
                       RES_MSSNTP | RES_FLAKE |      \
                       RES_NOMRULIST | RES_SRVRSPFUZ)
+
+/* RFC 8633 Appendix A.2 default restrict (no limited/kod) */
+#define RES_BCP_DEFAULT \
+    (RES_NOMODIFY | RES_NOTRAP | RES_NOPEER | RES_NOQUERY)
+
+/* RFC 8633 Appendix A.2 "restrict source" template (no nopeer) */
+#define RES_BCP_SOURCE \
+    (RES_NOMODIFY | RES_NOTRAP | RES_NOQUERY)
 
 /*
  * Match flags (mflags)
