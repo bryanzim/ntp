@@ -86,6 +86,7 @@
 #include "ntp_assert.h"
 #include "ntp_libopts.h"
 #include "ntp_random.h"
+#include "ntp_rfc.h"
 #include "ntp_stdlib.h"
 #include "ntp_unixtime.h"
 
@@ -961,15 +962,16 @@ int main(
 
 
 /*
- * Generate semi-random MD5 keys compatible with NTPv3 and NTPv4. Also,
- * if OpenSSL is around, generate random SHA1 keys compatible with
- * symmetric key cryptography.
+ * Generate semi-random symmetric keys. Prefer AES-128-CMAC when built
+ * with OpenSSL CMAC (RFC 8573); omit MD5 when NTP_REJECT_MD5 is set.
  */
 int gen_md5(
     const char* id /* file name id */
 )
 {
+#if !NTP_REJECT_MD5
     u_char md5key[MD5SIZE + 1]; /* MD5 key */
+#endif
     FILE* str;
     int i, j;
 #ifdef OPENSSL
@@ -979,6 +981,29 @@ int gen_md5(
 #endif /* OPENSSL */
 
     str = fheader("MD5key", id, groupname);
+#if defined(OPENSSL) && defined(ENABLE_CMAC)
+    /*
+     * RFC 8573: emit AES-128-CMAC keys first as the preferred MAC.
+     * 128-bit keys encoded as 32 hex characters.
+     */
+    for (i = 1; i <= MD5KEYS; ++i)
+    {
+        if (1 != RAND_bytes(keystr, 16))
+        {
+            fprintf(stderr, "RAND_bytes failed generating AES128CMAC key\n");
+            exit(-1);
+        }
+        for (j = 0; j < 16; ++j)
+        {
+            hexstr[2U * j] = hex[keystr[j] >> 4];
+            hexstr[2U * j + 1] = hex[keystr[j] & 0xf];
+        }
+        hexstr[32U] = '\0';
+        fprintf(str, "%2d AES128CMAC %s  # RFC 8573 preferred MAC\n",
+                i, hexstr);
+    }
+#endif /* OPENSSL && ENABLE_CMAC */
+#if !NTP_REJECT_MD5
     for (i = 1; i <= MD5KEYS; ++i)
     {
         for (j = 0; j < MD5SIZE; ++j)
@@ -1009,21 +1034,35 @@ int gen_md5(
             md5key[j] = temp;
         }
         md5key[j] = '\0';
-        fprintf(str, "%2d MD5 %s  # MD5 key\n", i,
-                md5key);
+#if defined(OPENSSL) && defined(ENABLE_CMAC)
+        fprintf(str, "%2d MD5 %s  # MD5 key (deprecated by RFC 8573)\n",
+                i + MD5KEYS, md5key);
+#else
+        fprintf(str, "%2d MD5 %s  # MD5 key\n", i, md5key);
+#endif
     }
+#endif /* !NTP_REJECT_MD5 */
 #ifdef OPENSSL
     for (i = 1; i <= MD5KEYS; ++i)
     {
-        RAND_bytes(keystr, 20);
+        if (1 != RAND_bytes(keystr, 20))
+        {
+            fprintf(stderr, "RAND_bytes failed generating SHA1 key\n");
+            exit(-1);
+        }
         for (j = 0; j < MD5SIZE; ++j)
         {
             hexstr[2U * j] = hex[keystr[j] >> 4];
             hexstr[2U * j + 1] = hex[keystr[j] & 0xf];
         }
         hexstr[2U * MD5SIZE] = '\0';
+#if defined(ENABLE_CMAC)
+        fprintf(str, "%2d SHA1 %s  # SHA1 key\n",
+                i + (2 * MD5KEYS), hexstr);
+#else
         fprintf(str, "%2d SHA1 %s  # SHA1 key\n", i + MD5KEYS,
                 hexstr);
+#endif
     }
 #endif /* OPENSSL */
     fclose(str);
