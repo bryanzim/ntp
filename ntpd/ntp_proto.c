@@ -2472,36 +2472,36 @@ void receive(
      * headroom. Very intricate.
      */
 
-    /* HMS: XXX
-    ** make sure NTP_MINPOLL <= pkt->ppoll <= NTP_MAXPOLL
-    **
-    ** Remember that data minimized or broken implementations
-    ** may send a packet with a 0 ppoll.  How sure are we that
-    ** peer->minpoll is in a valid range?
-    */
-    if (peer->ppoll != max(peer->minpoll, pkt->ppoll))
+    /*
+     * Apply pkt->ppoll to the association only for non-RATE paths.
+     * RATE KoDs validate and clamp first (RFC 8633 §5.4); do not leave
+     * a raw packet poll on the peer before that.
+     */
+    if (kissCode != RATEKISS)
     {
-        msyslog(LOG_INFO,
-                "receive: peer->ppoll changing from %d to max(peer->minpoll (%d), pkt->ppoll (%d)) per %s",
-                peer->ppoll, peer->minpoll, pkt->ppoll,
-                stoa(&rbufp->recv_srcadr));
+        if (peer->ppoll != max(peer->minpoll, pkt->ppoll))
+        {
+            msyslog(LOG_INFO,
+                    "receive: peer->ppoll changing from %d to max(peer->minpoll (%d), pkt->ppoll (%d)) per %s",
+                    peer->ppoll, peer->minpoll, pkt->ppoll,
+                    stoa(&rbufp->recv_srcadr));
+        }
+        peer->ppoll = max(peer->minpoll, pkt->ppoll);
     }
-    peer->ppoll = max(peer->minpoll, pkt->ppoll);
 
     /*
      * Check for any kiss codes. Note this is only used when a server
      * responds to a client request.
-     *
-     * Note Well: by this time, we've already just used pkt->ppoll...
-     * Harlan thinks that for RATEKISS (at least) we might want to
-     * delay setting peer->ppoll until after we validate pkt->ppoll.
-     *
-     * HMS: Best to make sure we've sanity checked pkt->ppoll already,
-     * and data minimizing and broken folks may send a 0 pkt->ppoll.
      */
     if (kissCode == RATEKISS)
     {
-        if (pkt->ppoll < NTP_MINPOLL || pkt->ppoll > NTP_MAXPOLL)
+        u_char kod_poll;
+
+        /*
+         * RFC 8633 §5.4: validate range then clamp to NTP_MAXKODPOLL.
+         */
+        kod_poll = ntp_rate_kod_peer_poll(pkt->ppoll);
+        if (kod_poll == 0)
         {
             DPRINTF(2, ("Ignoring ppoll %d RATE KoD from %s\n",
                         pkt->ppoll, stoa(&rbufp->recv_srcadr)));
@@ -2510,10 +2510,20 @@ void receive(
         }
         peer->selbroken++; /* Increment the KoD count */
         report_event(PEVNT_RATE, peer, NULL);
-        peer->minpoll = peer->ppoll;
+        /* Never lower minpoll (RFC 8633 §5.4 — increase poll only). */
+        if (ntp_rate_kod_limited_by_maxpoll(kod_poll, peer->maxpoll))
+        {
+            msyslog(LOG_INFO,
+                    "RATE KoD from %s poll %u limited by maxpoll %u",
+                    ntoa(&peer->srcadr), (unsigned)kod_poll,
+                    (unsigned)peer->maxpoll);
+        }
+        peer->minpoll = ntp_rate_kod_minpoll(kod_poll, peer->minpoll,
+                                             peer->maxpoll);
+        peer->ppoll = peer->minpoll;
         peer->burst = peer->retry = 0;
         peer->throttle = (NTP_SHIFT + 1) * (1 << peer->minpoll);
-        poll_update(peer, pkt->ppoll, 0);
+        poll_update(peer, peer->minpoll, 0);
         return; /* kiss-o'-death */
     }
     else if ((kissCode == DENYKISS) || (kissCode == RSTRKISS))
