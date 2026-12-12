@@ -5,6 +5,7 @@
 #define NTP_H
 
 #include <isc/boolean.h>
+#include <ntp_calendar.h>
 #include <ntp_crypto.h>
 #include <ntp_fp.h>
 #include <ntp_lists.h>

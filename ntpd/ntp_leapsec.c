@@ -10,17 +10,16 @@
 
 #include <config.h>
 
-#include "ntp_leapsec.h"
-
-#include "isc/sha1.h"
-#include "ntp_calendar.h"
-#include "ntpd.h"
-#include "vint64ops.h"
-
 #include <sys/stat.h>
 #include <sys/types.h>
 
 #include <ctype.h>
+
+#include "isc/sha1.h"
+#include "ntp_calendar.h"
+#include "ntpd.h"
+#include "ntp_leapsec.h"
+#include "vint64ops.h"
 
 const char* const logPrefix = "leapsecond file";
 
