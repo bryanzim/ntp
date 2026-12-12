@@ -3,6 +3,7 @@
 #include "networking.h"
 
 #include "ntp_debug.h"
+#include "ntp_rfc.h"
 
 
 /* Send a packet */
@@ -78,18 +79,24 @@ skip_efields(
     u_int32* tail  /* tail/end of extension chain	*/
 )
 {
+    u_int nlen; /* next extension length in octets */
 
-    u_int nlen; /* next extension length */
     while ((tail - head) > 6)
     {
+        int rem_after;
+
         nlen = ntohl(*head) & 0xffff;
-        ++head;
-        nlen = (nlen + 3) >> 2;
-        if ((nlen > (u_int)(tail - head)) || (nlen < 4))
+        rem_after = (int)((tail - head) * 4) - (int)nlen;
+        /* RFC 7822: EF lengths are multiples of 4; last EF w/o MAC ≥28. */
+        if (!ntp_ef_len_valid(nlen, rem_after == 0))
         {
             return NULL;
-        } /* Blooper! Inconsistent! */
-        head += nlen;
+        }
+        if ((nlen / 4U) > (u_int)(tail - head))
+        {
+            return NULL;
+        }
+        head += (nlen / 4U);
     }
     return head;
 }
