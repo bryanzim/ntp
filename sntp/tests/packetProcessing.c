@@ -102,7 +102,10 @@ void setUp(void)
      */
     testpkt.p.li_vn_mode = PKT_LI_VN_MODE(LEAP_NOWARNING, NTP_VERSION,
                                           MODE_SERVER);
-    testpkt.p.stratum = STRATUM_REFCLOCK;
+    testpkt.p.stratum = 1; /* wire stratum 1..15 (N49) */
+    testpkt.p.ppoll = 6;
+    testpkt.p.rootdelay = 0;
+    testpkt.p.rootdisp = 0;
     memcpy(&testpkt.p.refid, "GPS\0", 4);
 
     /* Set the origin timestamp of the received packet to the
@@ -114,6 +117,12 @@ void setUp(void)
 
     HTONL_FP(&tmp, &testpkt.p.org);
     HTONL_FP(&tmp, &testspkt.p.xmt);
+
+    /* Nonzero rec/xmt required for usable samples (N8). */
+    tmp.l_ui = 1001UL;
+    HTONL_FP(&tmp, &testpkt.p.rec);
+    tmp.l_ui = 1002UL;
+    HTONL_FP(&tmp, &testpkt.p.xmt);
 }
 
 
@@ -327,6 +336,7 @@ void test_KoDRate(void)
     TEST_ASSERT_FALSE(ENABLED_OPT(AUTHENTICATION));
 
     testpkt.p.stratum = STRATUM_PKT_UNSPEC;
+    testpkt.p.ppoll = 6; /* valid RATE ppoll (RFC 8633) */
     memcpy(&testpkt.p.refid, "RATE", 4);
 
     TEST_ASSERT_EQUAL(KOD_RATE,

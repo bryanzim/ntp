@@ -1,4 +1,6 @@
 ---
+* Enforce sntp wire stratum 1..15, zero-rec/xmt, root-distance, and
+  RATE KoD ppoll validation with KoD database backoff.
 * Rate-limit mode-6 framing and mode-7 handler/keyid rejects at
   LOG_INFO (N81/N79/N83).
 * Add mode-6/7 AUTH replay caches (N65); bump sys_badauth/sys_badlength

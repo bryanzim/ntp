@@ -1346,12 +1346,12 @@ int handle_pkt(
         break;
 
     case KOD_RATE:
-        /*
-        ** Hmm...
-        ** We should probably call add_entry() with an
-        ** expiration timestamp of several seconds in the future,
-        ** and back-off even more if we get more RATE responses.
-        */
+        /* Remember RATE so later queries back off (RFC 8633 §5.4). */
+        addrtxt = stoa(host);
+        ref = (char*)&rpkt->refid;
+        add_entry(addrtxt, ref);
+        msyslog(LOG_WARNING, "KOD code %c%c%c%c from %s %s",
+                ref[0U], ref[1U], ref[2U], ref[3U], addrtxt, hostname);
         break;
 
     case 1:

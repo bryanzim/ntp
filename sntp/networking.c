@@ -258,6 +258,15 @@ int process_pkt(
                 PKT_MODE(rpkt->li_vn_mode), rpkt->stratum);
         return SERVER_UNUSEABLE;
     }
+    /* Stratum >= 16 is never usable, even for KoD (N49). */
+    if (!ntp_wire_stratum_ok_for_kod_check(rpkt->stratum))
+    {
+        msyslog(LOG_ERR,
+                "%s: stratum %u out of range from %s",
+                func_name, (unsigned)rpkt->stratum, stoa(sender));
+        return SERVER_UNUSEABLE;
+    }
+
     /* Stratum is unspecified (0) check what's going on */
     if (STRATUM_PKT_UNSPEC == rpkt->stratum)
     {
@@ -281,6 +290,15 @@ int process_pkt(
             }
             if (strncmp(ref_char, "RATE", 4) == 0)
             {
+                /* Invalid RATE ppoll must not demobilize/backoff. */
+                if (ntp_rate_kod_peer_poll(rpkt->ppoll) == 0)
+                {
+                    msyslog(LOG_ERR,
+                            "%s: RATE KoD with invalid ppoll %u from %s",
+                            func_name, (unsigned)rpkt->ppoll,
+                            stoa(sender));
+                    return PACKET_UNUSEABLE;
+                }
                 return KOD_RATE;
             }
             /*
@@ -296,6 +314,29 @@ int process_pkt(
                 "%s: %s not in sync, skipping this server",
                 func_name, stoa(sender));
         return SERVER_UNUSEABLE;
+    }
+
+    /* Usable samples require wire stratum 1..15 (N49). */
+    if (!ntp_wire_stratum_usable(rpkt->stratum))
+    {
+        msyslog(LOG_ERR,
+                "%s: unusable stratum %u from %s",
+                func_name, (unsigned)rpkt->stratum, stoa(sender));
+        return SERVER_UNUSEABLE;
+    }
+
+    /* Root distance must be under MAXDISPERSE (TEST7 / N19). */
+    {
+        double rootdelay = FPTOD(NTOHS_FP(rpkt->rootdelay));
+        double rootdisp = FPTOD(NTOHS_FP(rpkt->rootdisp));
+
+        if (!ntp_rootdist_acceptable(rootdelay, rootdisp))
+        {
+            msyslog(LOG_ERR,
+                    "%s: root distance too large from %s",
+                    func_name, stoa(sender));
+            return PACKET_UNUSEABLE;
+        }
     }
 
     /*
@@ -318,6 +359,23 @@ int process_pkt(
         msyslog(LOG_ERR, "resp org: %s", prettydate(&resp_org));
         msyslog(LOG_ERR, "sent xmt: %s", prettydate(&sent_xmt));
         return PACKET_UNUSEABLE;
+    }
+
+    /* Zero rec / zero xmt are unusable (TEST3 / N8). */
+    {
+        l_fp p_rec;
+        l_fp p_xmt;
+
+        NTOHL_FP(&rpkt->rec, &p_rec);
+        NTOHL_FP(&rpkt->xmt, &p_xmt);
+        if (ntp_basic_mode_zero_rec(0, (u_char)mode, &p_rec) ||
+            (ntp_basic_mode_drop_zero_xmt(0) && L_ISZERO(&p_xmt)))
+        {
+            msyslog(LOG_ERR,
+                    "%s: zero rec/xmt from %s",
+                    func_name, stoa(sender));
+            return PACKET_UNUSEABLE;
+        }
     }
 
     return pkt_len;
