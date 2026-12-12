@@ -453,14 +453,15 @@ int authreadkeys(
         }
 
         DEBUG_INSIST(NULL != next);
-#if defined(OPENSSL) && defined(ENABLE_CMAC)
-        if ((NID_cmac == keytype) && (len < 16))
+        if (!ntp_mac_keylen_ok(len))
         {
-            msyslog(LOG_WARNING, CMAC " keys are 128 bits, "
-                                      "zero-extending key %u by %u bits",
-                    (u_int)keyno, 8 * (16 - (u_int)len));
+            log_maybe(&nerr,
+                      "authreadkeys: key %d too short (%u octets, need %u)",
+                      keyno, (u_int)len, (u_int)NTP_MAC_MIN_KEY_OCTETS);
+            free_keydata(next);
+            next = NULL;
+            continue;
         }
-#endif /* OPENSSL && ENABLE_CMAC */
         next->next = list;
         list = next;
     }
