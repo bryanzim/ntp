@@ -1010,6 +1010,11 @@ void sock_cb(
     {
         dec_pending_ntp(spkt->dctx->name, &spkt->addr);
         spkt->done = TRUE;
+        /* Usable sample: clear expected xmt so a replay cannot rematch (N5). */
+        if (rpktl > 0)
+        {
+            L_CLR(&spkt->x_pkt.xmt);
+        }
     }
 
     /* If the packet is good, set the time and we're all done */

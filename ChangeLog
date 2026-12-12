@@ -1,4 +1,7 @@
 ---
+* Reject zero org and clear sntp xmt after accept (N5); gate receive
+  on ntp_version_acceptable (N13); drop invalid ppoll via
+  ntp_ppoll_acceptable.
 * Do not drain sntp unicast pending on PACKET_UNUSEABLE / AUTH_FAIL
   (N9); reject invalid RATE before org/XBOGUS clear; clear ntpdate
   xmt after each accepted sample and reject zero org (N5).

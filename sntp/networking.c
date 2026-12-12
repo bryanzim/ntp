@@ -307,7 +307,8 @@ int process_pkt(
         return pkt_len;
     }
 
-    if (!L_ISEQU(&rpkt->org, &spkt->xmt))
+    /* Reject zero org; require org == sent xmt (N5). */
+    if (L_ISZERO(&rpkt->org) || !L_ISEQU(&rpkt->org, &spkt->xmt))
     {
         NTOHL_FP(&rpkt->org, &resp_org);
         NTOHL_FP(&spkt->xmt, &sent_xmt);

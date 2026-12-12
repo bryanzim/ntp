@@ -815,7 +815,8 @@ void receive(
     {
         sys_newversion++; /* new version */
     }
-    else if (!(restrict_mask & RES_VERSION) && hisversion >= NTP_OLDVERSION)
+    else if (!(restrict_mask & RES_VERSION) &&
+             ntp_version_acceptable(hisversion))
     {
         sys_oldversion++; /* previous version */
     }
@@ -857,17 +858,13 @@ void receive(
      *
      * At this point, the packet cannot be a mode[67] packet.
      */
-    if (pkt->ppoll && ((NTP_MINPOLL > pkt->ppoll) || (NTP_MAXPOLL < pkt->ppoll)))
+    /* Zero ppoll allowed (data-minimization); else must be in range. */
+    if (!ntp_ppoll_acceptable(pkt->ppoll))
     {
-#ifdef BUG3870
         DPRINTF(2, ("receive: drop: Invalid ppoll (%d) from %s\n",
                     pkt->ppoll, stoa(&rbufp->recv_srcadr)));
         sys_badlength++;
         return; /* invalid packet poll */
-#else
-        DPRINTF(2, ("receive: info: Invalid ppoll (%d) from %s\n",
-                    pkt->ppoll, stoa(&rbufp->recv_srcadr)));
-#endif
     }
 
     /*
