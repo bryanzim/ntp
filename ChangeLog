@@ -1,4 +1,8 @@
 ---
+* Fix crypto-NAK origin check to use peer_kod_expected_org.
+* Match manycast/pool solicit replies against peer_expected_org.
+* Put CSPRNG Transmit Timestamps on client and pool solicit wires.
+* Enforce MAC key type and minimum length policy in sntp.
 * Validate KoD origin with peer_kod_expected_org for all flip states.
 * Document BCP minsane/minclock defaults and single-source override.
 * Reject MAC keys shorter than 16 octets in authreadkeys.
