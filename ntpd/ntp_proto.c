@@ -662,6 +662,8 @@ void receive(
     int authlen;                           /* offset of MAC field */
     auth_code is_authentic = AUTH_UNKNOWN; /* Was AUTH_NONE */
     int basic_org_accepted = 0;            /* defer aorg clear until AUTH */
+    int xbogus_pending = 0;                /* defer FLAG_XBOGUS until AUTH (N42) */
+    int xbogus_consumed = 0;               /* entry XBOGUS; clear after AUTH (N45) */
     int flip_at_entry = 0;                 /* flip before dynamic toggle (N31) */
     nak_code crypto_nak_test;              /* result of crypto-NAK check */
     int retcode = AM_NOMATCH;              /* match code */
@@ -1025,14 +1027,18 @@ void receive(
             }
             return; /* rate exceeded */
         }
+        /*
+         * Rate-limit KoD before request MAC verification: send
+         * unsigned so we are not a pre-auth MAC oracle (N14).
+         */
         if (hismode == MODE_CLIENT)
         {
-            fast_xmit(rbufp, MODE_SERVER, skeyid,
+            fast_xmit(rbufp, MODE_SERVER, ntp_rate_limit_kod_keyid(),
                       restrict_mask);
         }
         else
         {
-            fast_xmit(rbufp, MODE_ACTIVE, skeyid,
+            fast_xmit(rbufp, MODE_ACTIVE, ntp_rate_limit_kod_keyid(),
                       restrict_mask);
         }
         return; /* rate exceeded */
@@ -1417,6 +1423,33 @@ void receive(
             if (AUTH(restrict_mask & RES_DONTTRUST,
                      is_authentic))
             {
+                /* N32/N34: authIP only for verified symmetric MAC. */
+                if (ntp_fxmit_needs_authip_check(skeyid,
+                                                 (is_authentic == AUTH_OK)) &&
+                    !authistrustedip(skeyid, &rbufp->recv_srcadr))
+                {
+                    fast_xmit(rbufp, MODE_SERVER,
+                              ntp_authip_fail_reply_keyid(),
+                              restrict_mask);
+                    DPRINTF(2, ("receive: AM_FXMIT authIP crypto-NAK\n"));
+                    if (ntp_authip_fail_counts_badauth())
+                    {
+                        sys_badauth++;
+                    }
+                    {
+                        static u_long last;
+
+                        if (ntp_authip_log_allow(current_time, last,
+                                                 ntp_authip_log_interval()))
+                        {
+                            msyslog(LOG_INFO,
+                                    "receive: AM_FXMIT authIP fail from %s",
+                                    stoa(&rbufp->recv_srcadr));
+                            last = current_time;
+                        }
+                    }
+                    return;
+                }
                 /* Bug 3596: Do we want to fuzz the reftime? */
                 fast_xmit(rbufp, MODE_SERVER, skeyid,
                           restrict_mask);
@@ -1582,6 +1615,30 @@ void receive(
             sys_declined++;
             return; /* no help */
         }
+        /* N47: authIP only for verified MAC (parity with N34 fxmit). */
+        if (ntp_mobilize_needs_authip_check(skeyid,
+                                            (is_authentic == AUTH_OK)) &&
+            !authistrustedip(skeyid, &rbufp->recv_srcadr))
+        {
+            DPRINTF(2, ("receive: AM_MANYCAST drop: authIP\n"));
+            if (ntp_authip_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            {
+                static u_long last;
+
+                if (ntp_authip_log_allow(current_time, last,
+                                         ntp_authip_log_interval()))
+                {
+                    msyslog(LOG_INFO,
+                            "receive: AM_MANYCAST authIP fail from %s",
+                            stoa(&rbufp->recv_srcadr));
+                    last = current_time;
+                }
+            }
+            return;
+        }
         cast_flags = MDF_UCAST;
         if (MDF_POOL & peer2->cast_flags)
         {
@@ -1695,6 +1752,30 @@ void receive(
         else
         {
             match_ep = NULL;
+        }
+        /* N36/N47: refuse broadcast mobilize for untrusted verified key. */
+        if (ntp_mobilize_needs_authip_check(skeyid,
+                                            (is_authentic == AUTH_OK)) &&
+            !authistrustedip(skeyid, &rbufp->recv_srcadr))
+        {
+            DPRINTF(2, ("receive: AM_NEWBCL drop: authIP\n"));
+            if (ntp_authip_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            {
+                static u_long last;
+
+                if (ntp_authip_log_allow(current_time, last,
+                                         ntp_authip_log_interval()))
+                {
+                    msyslog(LOG_INFO,
+                            "receive: AM_NEWBCL authIP fail from %s",
+                            stoa(&rbufp->recv_srcadr));
+                    last = current_time;
+                }
+            }
+            return;
         }
         /*
          * Determine whether to execute the initial volley.
@@ -1873,6 +1954,35 @@ void receive(
          * Mobilize a symmetric passive association, if we won't
          * exceed the ippeerlimit.
          */
+        if (ntp_mobilize_needs_authip_check(skeyid,
+                                            (is_authentic == AUTH_OK)) &&
+            !authistrustedip(skeyid, &rbufp->recv_srcadr))
+        {
+            DPRINTF(2, ("receive: AM_NEWPASS drop: authIP\n"));
+            if (ntp_authip_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            if (ntp_sym_authip_should_nak(hismode, has_mac))
+            {
+                fast_xmit(rbufp, ntp_newpass_reply_mode(),
+                          ntp_authip_fail_reply_keyid(),
+                          restrict_mask);
+            }
+            {
+                static u_long last;
+
+                if (ntp_authip_log_allow(current_time, last,
+                                         ntp_authip_log_interval()))
+                {
+                    msyslog(LOG_INFO,
+                            "receive: AM_NEWPASS authIP fail from %s",
+                            stoa(&rbufp->recv_srcadr));
+                    last = current_time;
+                }
+            }
+            return;
+        }
         if ((peer = newpeer(&rbufp->recv_srcadr, NULL, rbufp->dstadr,
                             r4a.ippeerlimit, MODE_PASSIVE, hisversion,
                             pkt->ppoll, NTP_MAXDPOLL, 0, MDF_UCAST, 0,
@@ -2064,9 +2174,13 @@ void receive(
      * so a TEST2 packet cannot bypass N11/N22 by setting flip=1 (N31).
      */
     flip_at_entry = peer->flip;
-    if (peer->flags & FLAG_XBOGUS)
+    /*
+     * Flash TEST3 from a prior interleaved XBOGUS, but keep the flag
+     * until AUTH succeeds so a bad-MAC spoof cannot consume it (N45).
+     */
+    if (ntp_xbogus_at_entry(peer->flags))
     {
-        peer->flags &= ~FLAG_XBOGUS;
+        xbogus_consumed = 1;
         peer->flash |= TEST3;
     }
 
@@ -2199,8 +2313,9 @@ void receive(
 
         if (RATEKISS == kissCode)
         {
-            msyslog(LOG_INFO, "RATE KoD from %s poll %u",
-                    ntoa(&peer->srcadr), 1u << pkt->ppoll);
+            /* Log raw ppoll; clamp happens later (N17). */
+            msyslog(LOG_INFO, "RATE KoD from %s ppoll %u",
+                    ntoa(&peer->srcadr), (unsigned)pkt->ppoll);
         }
         else
         {
@@ -2211,10 +2326,19 @@ void receive(
     }
     else if (peer->flip == 0)
     {
-        if (0)
+        /*
+         * RFC 5905 §8 TEST3: basic-mode non-broadcast needs nonzero
+         * rec (N8). Do this before org accept so a zero-rec reply
+         * cannot invalidate aorg/nonce.
+         */
+        if (ntp_basic_mode_zero_rec(peer->flip, hismode, &p_rec))
         {
+            peer->flash |= TEST3; /* unsynch */
+            msyslog(LOG_INFO,
+                    "receive: zero receive timestamp from %s@%s",
+                    hm_str, ntoa(&peer->srcadr));
         }
-        else if (L_ISZERO(&p_org))
+        if (L_ISZERO(&p_org))
         {
             const char* action;
 
@@ -2313,7 +2437,8 @@ void receive(
     {
         DPRINTF(2, ("receive: drop: Bogus packet in interleaved symmetric mode\n"));
         peer->bogusorg++;
-        peer->flags |= FLAG_XBOGUS;
+        /* Defer FLAG_XBOGUS until AUTH succeeds (N42). */
+        xbogus_pending = 1;
         peer->flash |= TEST2; /* bogus */
 #ifdef BUG3453
         return; /* Bogus packet, we are done */
@@ -2361,7 +2486,9 @@ void receive(
     }
     else if (!AUTH(peer->keyid || has_mac ||
                        (restrict_mask & RES_DONTTRUST),
-                   is_authentic))
+                   is_authentic) &&
+             !ntp_allow_unsigned_rate_kod((kissCode == RATEKISS),
+                                          has_mac))
     {
 
         if (peer->flash & PKT_TEST_MASK)
@@ -2375,8 +2502,12 @@ void receive(
         report_event(PEVNT_AUTH, peer, "digest");
         peer->flash |= TEST5; /* bad auth */
         peer->badauth++;
-        if (has_mac && (hismode == MODE_ACTIVE || hismode == MODE_PASSIVE))
-            fast_xmit(rbufp, MODE_ACTIVE, 0, restrict_mask);
+        if (has_mac && ((hismode == MODE_ACTIVE) || (hismode == MODE_PASSIVE)))
+        {
+            /* N54: reply mode from hismode (RFC 5905 Fig. 1). */
+            fast_xmit(rbufp, ntp_sym_nak_reply_mode(hismode), 0,
+                      restrict_mask);
+        }
         if (peer->flags & FLAG_PREEMPT)
         {
             if (unpeer_digest_early)
@@ -2395,9 +2526,45 @@ void receive(
     }
 
     /*
-     * AUTH succeeded: invalidate expected org so a replay fails TEST2.
-     * Keep xmt_local for process_packet offset math.
+     * Trusted-IP check before org invalidate and state commit (N26/N32).
      */
+    switch (hismode)
+    {
+    case MODE_SERVER:
+    case MODE_BROADCAST:
+    case MODE_ACTIVE:
+    case MODE_PASSIVE:
+        if ((is_authentic == AUTH_OK) && skeyid &&
+            (skeyid <= NTP_MAXKEY) &&
+            !authistrustedip(skeyid, &peer->srcadr))
+        {
+            report_event(PEVNT_AUTH, peer, "authIP");
+            peer->badauth++;
+            if (ntp_authip_fail_counts_badauth())
+            {
+                sys_badauth++;
+            }
+            if (ntp_sym_authip_should_nak(hismode, has_mac))
+            {
+                fast_xmit(rbufp, ntp_sym_nak_reply_mode(hismode),
+                          ntp_authip_fail_reply_keyid(),
+                          restrict_mask);
+            }
+            return;
+        }
+        break;
+    default:
+        break;
+    }
+
+    /*
+     * AUTH and authIP succeeded: invalidate expected org so a replay
+     * fails TEST2. Keep xmt_local for process_packet offset math.
+     * Clear consumed XBOGUS and apply any new pending (N42/N45).
+     */
+    peer->flags = ntp_flags_after_xbogus_auth(peer->flags,
+                                              xbogus_consumed,
+                                              xbogus_pending);
     if (basic_org_accepted)
     {
         L_CLR(&peer->aorg);
@@ -2575,50 +2742,8 @@ void receive(
 
 
     /*
-     * XXX
+     * authIP already checked after AUTH (before org invalidate / KoD).
      */
-
-
-    /*
-     * If:
-     *	- this is a *cast (uni-, broad-, or m-) server packet
-     *	- and it's symmetric-key authenticated
-     * then see if the sender's IP is trusted for this keyid.
-     * If it is, great - nothing special to do here.
-     * Otherwise, we should report and bail.
-     *
-     * Autokey-authenticated packets are accepted.
-     */
-
-    switch (hismode)
-    {
-    case MODE_SERVER:    /* server mode */
-    case MODE_BROADCAST: /* broadcast mode */
-    case MODE_ACTIVE:    /* symmetric active mode */
-    case MODE_PASSIVE:   /* symmetric passive mode */
-        if (is_authentic == AUTH_OK && skeyid && skeyid <= NTP_MAXKEY && !authistrustedip(skeyid, &peer->srcadr))
-        {
-            report_event(PEVNT_AUTH, peer, "authIP");
-            peer->badauth++;
-            return;
-        }
-        break;
-
-    case MODE_CLIENT: /* client mode */
-#if 0                 /* At this point, MODE_CONTROL is overloaded by MODE_BCLIENT */
-	    case MODE_CONTROL:		/* control mode */
-#endif
-    case MODE_PRIVATE: /* private mode */
-    case MODE_BCLIENT: /* broadcast client mode */
-        break;
-
-    case MODE_UNSPEC: /* unspecified (old version) */
-    default:
-        msyslog(LOG_INFO,
-                "receive: Unexpected mode (%d) in packet from %s",
-                hismode, ntoa(&peer->srcadr));
-        break;
-    }
 
 
     /*
@@ -3564,6 +3689,8 @@ void peer_clear(
      * Clear all values, including the optional crypto values above.
      */
     memset(CLEAR_TO_ZERO(peer), 0, LEN_CLEAR_TO_ZERO(peer));
+    /* FLAG_LOOPNONCE sits outside clear-to-zero; drop with nonce. */
+    peer->flags &= ~FLAG_LOOPNONCE;
     peer->ppoll = peer->maxpoll;
     peer->hpoll = peer->minpoll;
     peer->disp = MAXDISPERSE;
@@ -3578,7 +3705,10 @@ void peer_clear(
      * If interleave mode, initialize the alternate origin switch.
      */
     if (peer->flags & FLAG_XLEAVE)
+    {
         peer->flip = 1;
+        peer->flags &= ~FLAG_LOOPNONCE;
+    }
     for (u = 0; u < NTP_SHIFT; u++)
     {
         peer->filter_order[u] = u;
@@ -5216,8 +5346,13 @@ fast_xmit(
      * is authenticated and contains a MAC. If not, the transmitted
      * packet is not authenticated.
      */
+    /*
+     * Rate-limit KoD with keyid 0 must stay LEN_PKT_NOMAC (no
+     * crypto-NAK trailer) so keyed clients can accept it (N20).
+     */
     sendlen = LEN_PKT_NOMAC;
-    if (rbufp->recv_length == sendlen)
+    if ((rbufp->recv_length == sendlen) ||
+        ((flags & RES_KOD) && (xkeyid == 0)))
     {
         sendpkt(&rbufp->recv_srcadr, rbufp->dstadr, 0, &xpkt,
                 sendlen);
