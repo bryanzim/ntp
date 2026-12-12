@@ -57,6 +57,7 @@
 static char* key_file_name;       /* keys file name */
 static char* leapfile_name;       /* leapseconds file name */
 static struct stat leapfile_stat; /* leapseconds file stat() buffer */
+static int /*BOOL*/ have_leapfile = FALSE;
 static int /*BOOL*/ chck_leaphash = TRUE;
 char* stats_drift_file;         /* frequency file name */
 static char* stats_temp_file;   /* temp frequency file name */
@@ -941,8 +942,14 @@ void check_leap_file(
 {
     leap_signature_t lsig;
 
+    /*
+     * leapsec_load_file() returns FALSE when the file is unchanged.
+     * Keep checking expiration whenever a table is already loaded so
+     * daily/hourly expiry warnings still fire (Bug 2597 behavior).
+     */
     if (leapsec_load_file(leapfile_name, &leapfile_stat, chck_leaphash))
     {
+        have_leapfile = TRUE;
         leapsec_getsig(&lsig);
         mprintf_event(EVNT_TAI, NULL, "%d leap %s expire%s %s",
                       lsig.taiof, fstostr(lsig.ttime),
@@ -950,9 +957,13 @@ void check_leap_file(
                           ? "d"
                           : "s",
                       fstostr(lsig.etime));
-        /* Force an immediate expiration check of the leap table */
-        check_leap_expiration(leapfile_name, is_daily_check, ntptime, systime);
     }
+    else if (!have_leapfile)
+    {
+        return;
+    }
+
+    check_leap_expiration(leapfile_name, is_daily_check, ntptime, systime);
 }
 
 
