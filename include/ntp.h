@@ -102,6 +102,8 @@ typedef char s_char;
 #define NTP_MINDPOLL 6  /* log2 default min poll (64 s) */
 #define NTP_MAXDPOLL 10 /* log2 default max poll (~17 m) */
 #define NTP_MAXPOLL 17  /* log2 max poll interval (~36 h) */
+/* RFC 8633 §5.4: max poll a client should accept from a RATE KoD */
+#define NTP_MAXKODPOLL 13
 #define NTP_RETRY 3     /* max packet retries */
 #define NTP_MINPKT 2    /* guard time (s) */
 
@@ -115,7 +117,7 @@ typedef char s_char;
 /*
  * Selection algorithm tuning parameters
  */
-#define NTP_MINCLOCK 3    /* min survivors */
+#define NTP_MINCLOCK 3    /* min survivors (legacy default) */
 #define NTP_MAXCLOCK 10   /* max candidates */
 #define MINDISPERSE .001  /* min distance */
 #define MAXDISTANCE 1.5   /* max root distance (select threshold) */
@@ -126,6 +128,11 @@ typedef char s_char;
 #define BEACON 7200       /* manycast beacon interval */
 #define NTP_MAXEXTEN 2048 /* max extension field size */
 #define NTP_ORPHWAIT 300  /* orphan wait (s) */
+
+/* RFC 8633-style selection defaults (tos minclock 4 minsane 3) */
+#define NTP_BCP_MIN_SOURCES 4
+#define NTP_BCP_MINCLOCK 4
+#define NTP_BCP_MINSANE 3
 
 /*
  * Miscellaneous stuff

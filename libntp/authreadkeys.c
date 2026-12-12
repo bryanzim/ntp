@@ -10,6 +10,7 @@
 // #include "ntp_fp.h"
 #include "ntp.h"
 #include "ntp_keyacc.h"
+#include "ntp_rfc.h"
 #include "ntp_stdlib.h"
 #include "ntp_syslog.h"
 
@@ -17,6 +18,36 @@
 #include "openssl/evp.h"
 #include "openssl/objects.h"
 #endif /* OPENSSL */
+
+/*
+ * Allow-list for symmetric MAC key types (RFC 8573). Keep OpenSSL NID
+ * policy in one place for authreadkeys, ntpq/ntpdc, and sntp.
+ */
+int ntp_mac_keytype_allowed(
+    int keytype)
+{
+#ifdef OPENSSL
+    switch (keytype)
+    {
+    case NID_md5:
+        return ntp_md5_mac_allowed();
+#ifdef ENABLE_CMAC
+    case NID_cmac:
+        return 1;
+#endif
+    case NID_sha1:
+    case NID_sha224:
+    case NID_sha256:
+    case NID_sha384:
+    case NID_sha512:
+        return 1;
+    default:
+        return 0;
+    }
+#else  /* !OPENSSL */
+    return ((NID_md5 == keytype) && ntp_md5_mac_allowed());
+#endif /* OPENSSL */
+}
 
 /* Forwards */
 static char* nexttok(char**);
@@ -240,6 +271,13 @@ int authreadkeys(
             log_maybe(NULL,
                       "authreadkeys: unsupported type %s for key %d",
                       token, keyno);
+        }
+        else if (!ntp_mac_keytype_allowed(keytype))
+        {
+            log_maybe(NULL,
+                      "authreadkeys: disallowed type %s for key %d",
+                      token, keyno);
+            keytype = 0;
 #ifdef ENABLE_CMAC
         }
         else if ((NID_cmac != keytype) &&
@@ -260,6 +298,13 @@ int authreadkeys(
         {
             log_maybe(NULL,
                       "authreadkeys: invalid type for key %d",
+                      keyno);
+            keytype = 0;
+        }
+        else if (!ntp_mac_keytype_allowed(NID_md5))
+        {
+            log_maybe(NULL,
+                      "authreadkeys: MD5 type disallowed for key %d",
                       keyno);
             keytype = 0;
         }

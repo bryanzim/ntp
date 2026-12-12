@@ -14,8 +14,11 @@
 #include <unistd.h>
 #endif
 #include <ntp_assert.h>
+#include <ntp_fp.h>
 #include <ntp_random.h>
+#include <ntp_rfc.h>
 #include <ntp_stdlib.h>
+#include <ntp_syslog.h>
 
 #include <limits.h>
 #include <stdio.h>
@@ -119,4 +122,41 @@ int ntp_crypto_random_buf(
     evutil_secure_rng_get_bytes(buf, nbytes);
 #endif
     return 0;
+}
+
+/*
+ * ntp_client_xmt_nonce - CSPRNG Transmit Timestamp for mode-3 clients
+ * (draft-ietf-ntp-data-minimization). Never returns an all-zero value.
+ */
+int ntp_client_xmt_nonce(
+    l_fp* nonce)
+{
+    static int logged_fail;
+    int tries;
+
+    ntp_crypto_srandom();
+    for (tries = 0; tries < 8; ++tries)
+    {
+        if (0 != ntp_crypto_random_buf(nonce, sizeof(*nonce)))
+        {
+            if (!logged_fail)
+            {
+                msyslog(LOG_ERR,
+                        "client xmt CSPRNG unavailable; falling back to clock Transmit Timestamp");
+                logged_fail = 1;
+            }
+            return -1;
+        }
+        if (!L_ISZERO(nonce))
+        {
+            return 0;
+        }
+    }
+    if (!logged_fail)
+    {
+        msyslog(LOG_ERR,
+                "client xmt CSPRNG returned only zeros; falling back to clock Transmit Timestamp");
+        logged_fail = 1;
+    }
+    return -1;
 }
