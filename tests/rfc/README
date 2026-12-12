@@ -15,10 +15,10 @@ posture against:
             sample default, leap smear not default
   RFC 8915  NTS is not implemented (NTP_HAVE_NTS == 0)
 
-Client header data-minimization helpers are covered for the shared
-ntp_minimize_client_header() path used by ntpd, ntpdate, and sntp.
-CSPRNG Transmit Timestamp nonces (ntp_client_xmt_nonce) are covered
-for draft-ietf-ntp-data-minimization.
+Client header data-minimization helpers cover ntp_minimize_client_header()
+and CSPRNG Transmit Timestamp nonces (ntp_client_xmt_nonce) for
+draft-ietf-ntp-data-minimization. The minimize helper is tested here;
+wire-path adoption in ntpd/ntpdate/sntp may follow separately.
 
 These tests do not implement Network Time Security. Adding RFC 8915
 NTS is a separate project (NTS-KE over TLS plus NTP extension fields).
