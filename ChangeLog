@@ -1,4 +1,13 @@
 ---
+* Fix ctl_putsys #endif/u_int declaration after cherry-pick.
+* [Bug RFC5905] Demobilize on DENY/RSTR KoD (RFC 5905 §7.4).
+* [Bug RFC8633] Clamp RATE KoD poll to 13; delay peer ppoll apply.
+* [Bug RFC7822] Enforce extension-field minimum lengths (16/28).
+* [Bug RFC8633] Default minsane 3 / minclock 4 (BCP).
+* [Bug RFC8573] Prefer AES-CMAC; reject MD5 when CMAC available;
+             leave Autokey off by default on Windows OpenSSL.
+* Add tests/rfc compliance suite and CMake test-rfc-compliance target.
+
 * [Bug 4023] Enable building with OpenSSL 4.0 while remaining
              compatible with OpenSSL 3. Use ASN1_TIME_to_tm() and
              ASN1_STRING accessors for opaque ASN1 types.

@@ -247,6 +247,13 @@ set_target_properties(loopback-ppsapi-provider PROPERTIES
     FOLDER apps
 )
 
+# RFC / BCP compliance checks (policy helpers + preferred MAC)
+enable_testing()
+add_executable(test-rfc-compliance tests/rfc/rfc_compliance.c)
+target_link_libraries(test-rfc-compliance PRIVATE libntp)
+set_target_properties(test-rfc-compliance PROPERTIES FOLDER tests)
+add_test(NAME rfc-compliance COMMAND test-rfc-compliance)
+
 install(TARGETS
     ntpd ntpq ntpdc ntpdate ntp-keygen instsrv keyword-gen
     loopback-ppsapi-provider
