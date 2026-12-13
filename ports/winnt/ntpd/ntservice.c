@@ -297,7 +297,7 @@ ServiceControl(
  * Tell the Service Control Manager the state of the service.
  */
 void UpdateSCM(
-    DWORD state)
+    DWORD service_state)
 {
     static DWORD dwState = SERVICE_STOPPED;
     static DWORD dwCheck = 0;
@@ -306,8 +306,8 @@ void UpdateSCM(
 
     if (hServiceStatus)
     {
-        if (state)
-            dwState = state;
+        if (service_state)
+            dwState = service_state;
 
         ZERO(ss);
         ss.dwServiceType |= SERVICE_WIN32_OWN_PROCESS;

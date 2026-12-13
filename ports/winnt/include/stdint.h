@@ -22,9 +22,10 @@
  */
 #if defined(__clang__) && defined(_MSC_VER)
 #include_next <stdint.h>
-#elif !defined(_MSC_VER) || _MSC_VER >= 1800
-#error Use only with MSVC6 - MSVC11(VS2012)
-#else
+#elif defined(_MSC_VER)
+/* Polyfill if this header is found before UCRT stdint.h (VS include
+ * order). Safe for VS2013+; types match the CRT.
+ */
 
 #include <crtdefs.h>
 
@@ -250,7 +251,7 @@ typedef unsigned __int64 uintmax_t;
 #define UINTMAX_C(lit) _VC_UI_LIT(lit, 64)
 #endif
 
-#endif /* old MSVC polyfill */
+#endif /* MSVC polyfill or clang-cl include_next */
 
 #endif /* __STDINT_INCLUDED */
 /**** EOF ****/

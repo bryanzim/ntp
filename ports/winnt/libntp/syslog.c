@@ -119,10 +119,10 @@ int setlogmask(int maskpri)
  * Initialize logging for the port section of libbind.
  * Piggyback onto stream given.
  */
-void InitNTLogging(FILE* stream, int debug)
+void InitNTLogging(FILE* stream, int nt_debug)
 {
     log_stream = stream;
-    ModifyLogLevel(debug);
+    ModifyLogLevel(nt_debug);
 }
 /*
  * This function is for reporting errors to the application

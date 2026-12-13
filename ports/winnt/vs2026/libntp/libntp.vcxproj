@@ -256,7 +256,10 @@
     <ClCompile Include="..\..\..\..\libntp\lib\isc\win32\thread.c" />
     <ClCompile Include="..\..\..\..\libntp\lib\isc\win32\time.c" />
     <ClCompile Include="..\..\..\..\libntp\lib\isc\win32\win32os.c" />
-    <ClCompile Include="..\..\..\..\sntp\libopts\libopts.c" />
+    <ClCompile Include="..\..\..\..\sntp\libopts\libopts.c">
+      <DisableSpecificWarnings>4702;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <AdditionalOptions Condition="'$(Configuration)'=='DebugClang'">-Wno-missing-field-initializers %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
     <ClCompile Include="..\..\libntp\arc4wrap.c" />
     <ClCompile Include="..\..\libntp\getclock.c" />
     <ClCompile Include="..\..\libntp\randfile.c" />

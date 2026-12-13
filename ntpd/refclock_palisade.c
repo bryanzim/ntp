@@ -1223,13 +1223,13 @@ int TSIP_decode(
     }
 
     /* Other packets output by ACE III & Copernicus II Receivers, dropped silently */
-    else if (((up->rpt_buf[0U] == (char)0x4A) ||
-              (up->rpt_buf[0U] == (char)0x4B) ||
-              (up->rpt_buf[0U] == (char)0x56) ||
-              (up->rpt_buf[0U] == (char)0x5F) ||
-              (up->rpt_buf[0U] == (char)0x6D) ||
-              (up->rpt_buf[0U] == (char)0x82) ||
-              (up->rpt_buf[0U] == (char)0x84)) &&
+    else if ((((u_char)up->rpt_buf[0U] == 0x4A) ||
+              ((u_char)up->rpt_buf[0U] == 0x4B) ||
+              ((u_char)up->rpt_buf[0U] == 0x56) ||
+              ((u_char)up->rpt_buf[0U] == 0x5F) ||
+              ((u_char)up->rpt_buf[0U] == 0x6D) ||
+              ((u_char)up->rpt_buf[0U] == 0x82) ||
+              ((u_char)up->rpt_buf[0U] == 0x84)) &&
              ((up->type == CLK_ACE) || (up->type == CLK_COPERNICUS)))
     {
 #ifdef DEBUG
@@ -1431,7 +1431,7 @@ praecis_parse(
 
     pp = peer->procptr;
 
-    if (p + rbufp->recv_length >= sizeof buf)
+    if ((size_t)p + (size_t)rbufp->recv_length >= sizeof buf)
     {
         struct palisade_unit* up;
         up = pp->unitptr;

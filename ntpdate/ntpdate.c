@@ -1590,7 +1590,7 @@ is_reachable(sockaddr_u* dst)
     SOCKET sockfd;
 
     sockfd = socket(AF(dst), SOCK_DGRAM, 0);
-    if (sockfd == -1)
+    if (sockfd == INVALID_SOCKET)
     {
         return 0;
     }
@@ -1817,7 +1817,7 @@ alarming(
 }
 #else  /* SYS_WINNT follows */
 void CALLBACK
-alarming(UINT uTimerID, UINT uMsg, DWORD dwUser, DWORD dw1, DWORD dw2)
+alarming(UINT uTimerID, UINT uMsg, DWORD_PTR dwUser, DWORD_PTR dw1, DWORD_PTR dw2)
 {
     UNUSED_ARG(uTimerID);
     UNUSED_ARG(uMsg);
@@ -1951,7 +1951,7 @@ init_alarm(void)
     wTimerID = timeSetEvent(
         (UINT)(1000 / TIMER_HZ),  /* Delay */
         wTimerRes,                /* Resolution */
-        (LPTIMECALLBACK)alarming, /* Callback function */
+        alarming, /* Callback function */
         (DWORD)dwUser,            /* User data */
         TIME_PERIODIC);           /* Event type (periodic) */
     if (wTimerID == 0)
@@ -2043,7 +2043,7 @@ init_io(void)
     {
         /* create a datagram (UDP) socket */
         fd[nbsock] = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
-        if (fd[nbsock] == SOCKET_ERROR)
+        if (fd[nbsock] == INVALID_SOCKET)
         {
 #ifndef SYS_WINNT
             if ((errno == EPROTONOSUPPORT) || (errno == EAFNOSUPPORT) ||

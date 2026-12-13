@@ -68,7 +68,7 @@ void connection_reset_fix(
 {
     DWORD dw;
     BOOL bNewBehavior = FALSE;
-    DWORD status;
+    int status;
 
     /*
      * disable bad behavior using IOCTL: SIO_UDP_CONNRESET

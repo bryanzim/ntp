@@ -26,9 +26,12 @@
 ** to hold the closing double-NUL and should have *exactly* the required size. Since the
 ** dependencies are fixed here, we take exactly the required 11 bytes:
 */
-static const char s_acSvcDeps[11U] = "TcpIp\0Afd\0\0";
+static const char s_acSvcDeps[11U] = {
+    'T', 'c', 'p', 'I', 'p', '\0', 'A', 'f', 'd', '\0', '\0'};
 /* likewise we do with the PPAS API list... */
-static const char s_acPpsDlls[30U] = "loopback-ppsapi-provider.dll\0\0";
+static const char s_acPpsDlls[30U] = {
+    'l', 'o', 'o', 'p', 'b', 'a', 'c', 'k', '-', 'p', 'p', 's', 'a', 'p', 'i', '-',
+    'p', 'r', 'o', 'v', 'i', 'd', 'e', 'r', '.', 'd', 'l', 'l', '\0', '\0'};
 
 SC_HANDLE schService;
 SC_HANDLE schSCManager;
@@ -315,7 +318,7 @@ int addSourceToRegistry(
     rc = _snprintf(regarray, sizeof(regarray), "%s%s",
                    "SYSTEM\\CurrentControlSet\\Services\\EventLog\\Application\\",
                    pszAppname);
-    if ((rc < 0) || (rc >= sizeof(regarray)))
+    if ((rc < 0) || ((size_t)rc >= sizeof(regarray)))
     {
         fputs("addSourceToRegistry: buffer overrun(app name)", stderr);
         return 1;

@@ -209,7 +209,7 @@ int readlink(
  * Windows pre-XP, runtime link to CreateHardLinkA().
  */
 int symlink(
-    char* filename,
+    char* existing_name,
     char* linkname)
 {
     typedef BOOL(WINAPI * PCREATEHARDLINKA)(
@@ -237,7 +237,7 @@ int symlink(
         return -1;
     }
 
-    link_created = (*pCreateHardLinkA)(linkname, filename, NULL);
+    link_created = (*pCreateHardLinkA)(linkname, existing_name, NULL);
 
     if (link_created)
     {
@@ -246,7 +246,7 @@ int symlink(
 
     saved_errno = GetLastError(); /* yes we play loose */
     mfprintf(stderr, "Create hard link %s to %s failed: %m\n",
-             linkname, filename);
+             linkname, existing_name);
     errno = saved_errno;
     return -1;
 }

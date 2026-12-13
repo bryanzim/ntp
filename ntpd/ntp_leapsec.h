@@ -11,6 +11,16 @@
 #ifndef NTP_LEAPSEC_H
 #define NTP_LEAPSEC_H
 
+/*
+ * Self-contained: vint64 / uint*_t / int*_t come from ntp_types.h
+ * (which needs config.h for HAVE_STDINT_H). LEAP_SMEAR uses l_fp.
+ */
+#include <config.h>
+#include "ntp_types.h"
+#ifdef LEAP_SMEAR
+#include "ntp_fp.h"
+#endif
+
 struct stat;
 
 
