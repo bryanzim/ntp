@@ -163,7 +163,9 @@
     </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\..\..\ntpdc\ntpdc-opts.c" />
+    <ClCompile Include="..\..\..\..\ntpdc\ntpdc-opts.c">
+      <DisableSpecificWarnings>4702;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\ntpdc\ntpdc.c" />
     <ClCompile Include="..\..\..\..\ntpdc\ntpdc_ops.c" />
     <ClCompile Include="version.c" />

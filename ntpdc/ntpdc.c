@@ -108,8 +108,8 @@ static void quit(struct parse*, FILE*);
 static void version(struct parse*, FILE*);
 static void warning(const char*, ...)
     __attribute__((__format__(__printf__, 1, 2)));
-static void error(const char*, ...)
-    __attribute__((__format__(__printf__, 1, 2)));
+static NTP_NORETURN void error(const char*, ...)
+    NTP_PRINTF(1, 2);
 static u_long getkeyid(const char*);
 
 
@@ -568,7 +568,6 @@ openhost(
     if (sockfd == INVALID_SOCKET)
     {
         error("socket");
-        exit(-1);
     }
 
 #ifdef NEED_RCVBUF_SLOP
@@ -593,7 +592,6 @@ openhost(
 #endif /* SYS_VXWORKS */
     {
         error("connect");
-        exit(-1);
     }
 
     freeaddrinfo(ai);
@@ -1056,7 +1054,7 @@ sendrequest(
          * digests, so for longer digests, do not attempt to
          * shorten the requests for downlevel compatibility.
          */
-        if (REQ_LEN_NOMAC != req_pkt_size)
+        if ((int)REQ_LEN_NOMAC != req_pkt_size)
         {
             return 1;
         }
@@ -2226,7 +2224,7 @@ warning(
 /*
  * error - print a message and exit
  */
-static void __attribute__((__format__(__printf__, 1, 2)))
+static NTP_NORETURN void
 error(
     const char* fmt,
     ...)

@@ -162,7 +162,9 @@
     </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\..\..\ntpq\ntpq-opts.c" />
+    <ClCompile Include="..\..\..\..\ntpq\ntpq-opts.c">
+      <DisableSpecificWarnings>4702;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\ntpq\ntpq-subs.c" />
     <ClCompile Include="..\..\..\..\ntpq\ntpq.c" />
     <ClCompile Include="version.c" />

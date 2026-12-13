@@ -179,7 +179,9 @@
     <ClCompile Include="..\..\..\..\ntpd\ntp_clockdev.c" />
     <ClCompile Include="..\..\..\..\ntpd\ntp_ppsdev.c" />
     <ClCompile Include="..\..\..\..\ntpd\cmd_args.c" />
-    <ClCompile Include="..\..\..\..\ntpd\ntpd-opts.c" />
+    <ClCompile Include="..\..\..\..\ntpd\ntpd-opts.c">
+      <DisableSpecificWarnings>4702;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\ntpd\ntpd.c" />
     <ClCompile Include="..\..\..\..\ntpd\ntpsim.c" />
     <ClCompile Include="..\..\..\..\ntpd\ntp_config.c" />
