@@ -167,8 +167,7 @@ receive_blocking_req_internal(blocking_child*);
 extern blocking_pipe_header*
 receive_blocking_resp_internal(blocking_child*);
 extern int blocking_child_common(blocking_child*);
-extern void exit_worker(int)
-    __attribute__((__noreturn__));
+extern NTP_NORETURN void exit_worker(int);
 extern int worker_sleep(blocking_child*, time_t);
 extern void worker_idle_timer_fired(void);
 extern void interrupt_worker_sleep(void);

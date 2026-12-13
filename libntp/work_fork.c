@@ -113,7 +113,7 @@ extern int set_user_group_ids(void);
  * bypasses CRT cleanup, fflush() files we know might have output
  * buffered.
  */
-void exit_worker(
+NTP_NORETURN void exit_worker(
     int exitcode)
 {
     if (syslog_file != NULL)

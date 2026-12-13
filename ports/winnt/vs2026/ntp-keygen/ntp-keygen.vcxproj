@@ -160,7 +160,9 @@
     </ResourceCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\..\..\util\ntp-keygen-opts.c" />
+    <ClCompile Include="..\..\..\..\util\ntp-keygen-opts.c">
+      <DisableSpecificWarnings>4702;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\util\ntp-keygen.c" />
     <ClCompile Include="version.c" />
   </ItemGroup>

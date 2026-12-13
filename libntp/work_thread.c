@@ -115,7 +115,7 @@ void worker_global_lock(
 /* --------------------------------------------------------------------
  * implementation isolation wrapper
  */
-void exit_worker(
+NTP_NORETURN void exit_worker(
     int exitcode)
 {
     thread_exit(exitcode); /* see #define thread_exit */
@@ -943,9 +943,11 @@ blocking_thread(
 
     c = ThreadArg;
     exit_worker(blocking_child_common(c));
-
-    /* NOTREACHED */
+#if defined(_MSC_VER)
+    __assume(0);
+#else
     return 0;
+#endif
 }
 
 /* --------------------------------------------------------------------

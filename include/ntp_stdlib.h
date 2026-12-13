@@ -30,6 +30,14 @@
 #define NTP_PRINTF(fmt, args)
 #endif
 
+#if defined(_MSC_VER)
+#define NTP_NORETURN __declspec(noreturn)
+#elif defined(__GNUC__) || defined(__clang__)
+#define NTP_NORETURN __attribute__((__noreturn__))
+#else
+#define NTP_NORETURN
+#endif
+
 extern int mprintf(const char*, ...) NTP_PRINTF(1, 2);
 extern int mfprintf(FILE*, const char*, ...) NTP_PRINTF(2, 3);
 extern int mvfprintf(FILE*, const char*, va_list) NTP_PRINTF(2, 0);

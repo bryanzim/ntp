@@ -229,7 +229,7 @@ static void cooked(struct parse*, FILE*);
 static void authenticate(struct parse*, FILE*);
 static void ntpversion(struct parse*, FILE*);
 static void warning(const char*, ...) NTP_PRINTF(1, 2);
-static void error(const char*, ...) NTP_PRINTF(1, 2);
+static NTP_NORETURN void error(const char*, ...) NTP_PRINTF(1, 2);
 static u_long getkeyid(const char*);
 static void atoascii(const char*, size_t, char*, size_t);
 static void cookedprint(int, size_t, const char*, int, int, FILE*);
@@ -807,8 +807,6 @@ openhost(
     if (sockfd == INVALID_SOCKET)
     {
         error("socket");
-        freeaddrinfo(ai);
-        return 0;
     }
 
 
@@ -833,8 +831,6 @@ openhost(
 #endif /* SYS_VXWORKS */
     {
         error("connect");
-        freeaddrinfo(ai);
-        return 0;
     }
     freeaddrinfo(ai);
     havehost = 1;
@@ -3070,7 +3066,7 @@ warning(
 /*
  * error - print a message and exit
  */
-static void __attribute__((__format__(__printf__, 1, 2)))
+static NTP_NORETURN void
 error(
     const char* fmt,
     ...)
