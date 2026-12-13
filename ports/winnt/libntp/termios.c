@@ -355,8 +355,6 @@ int refclock_open(
     u_int flags      /* line discipline flags */
 )
 {
-    extern const char* clockdev_lookup(const sockaddr_u*, int);
-
     const char* windev;
     HANDLE h;
     COMMTIMEOUTS timeouts;

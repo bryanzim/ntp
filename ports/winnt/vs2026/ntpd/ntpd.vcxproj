@@ -184,13 +184,16 @@
     <ClCompile Include="..\..\..\..\ntpd\ntpsim.c" />
     <ClCompile Include="..\..\..\..\ntpd\ntp_config.c" />
     <ClCompile Include="..\..\..\..\ntpd\ntp_control.c" />
+    <ClCompile Include="..\..\..\..\ntpd\ntp_ctl_replay.c" />
     <ClCompile Include="..\..\..\..\ntpd\ntp_crypto.c" />
     <ClCompile Include="..\..\..\..\ntpd\ntp_filegen.c" />
     <ClCompile Include="..\..\..\..\ntpd\ntp_io.c" />
     <ClCompile Include="..\..\..\..\ntpd\ntp_leapsec.c" />
     <ClCompile Include="..\..\..\..\ntpd\ntp_loopfilter.c" />
     <ClCompile Include="..\..\..\..\ntpd\ntp_monitor.c" />
-    <ClCompile Include="..\..\..\..\ntpd\ntp_parser.c" />
+    <ClCompile Include="..\..\..\..\ntpd\ntp_parser.c">
+      <DisableSpecificWarnings>4702;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\ntpd\ntp_peer.c" />
     <ClCompile Include="..\..\..\..\ntpd\ntp_proto.c" />
     <ClCompile Include="..\..\..\..\ntpd\ntp_refclock.c" />

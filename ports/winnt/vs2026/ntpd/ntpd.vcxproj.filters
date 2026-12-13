@@ -42,6 +42,9 @@
     <ClCompile Include="..\..\..\..\ntpd\ntp_control.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\..\ntpd\ntp_ctl_replay.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\..\..\ntpd\ntp_crypto.c">
       <Filter>Source Files</Filter>
     </ClCompile>

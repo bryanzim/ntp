@@ -305,7 +305,7 @@ ServiceControl(
  * Tell the Service Control Manager the state of the service.
  */
 void UpdateSCM(
-    DWORD state)
+    DWORD service_state)
 {
     static DWORD dwState = SERVICE_STOPPED;
     static DWORD dwCheck = 0U;
@@ -314,9 +314,9 @@ void UpdateSCM(
 
     if (hServiceStatus)
     {
-        if (state)
+        if (service_state)
         {
-            dwState = state;
+            dwState = service_state;
         }
 
         ZERO(ss);

@@ -762,7 +762,7 @@ void receive(
      * items from the packet once we can be sure they are indeed
      * there.
      */
-    if (rbufp->recv_length < LEN_PKT_NOMAC)
+    if (rbufp->recv_length < (int)LEN_PKT_NOMAC)
     {
         sys_badlength++;
         return; /* bogus length */
@@ -5396,7 +5396,7 @@ fast_xmit(
      * crypto-NAK trailer) so keyed clients can accept it (N20).
      */
     sendlen = LEN_PKT_NOMAC;
-    if ((rbufp->recv_length == sendlen) ||
+    if ((rbufp->recv_length == (int)sendlen) ||
         ((flags & RES_KOD) && (xkeyid == 0)))
     {
         sendpkt(&rbufp->recv_srcadr, rbufp->dstadr, 0, &xpkt,

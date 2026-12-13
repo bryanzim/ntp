@@ -371,7 +371,7 @@ void purge_recv_buffers_for_fd(
     {
         next = rbufp->link;
 #ifdef HAVE_IO_COMPLETION_PORT
-        if ((rbufp->dstadr == NULL) && (rbufp->fd == fd))
+        if ((rbufp->dstadr == NULL) && (rbufp->fd == (SOCKET)fd))
 #else
         if (rbufp->fd == fd)
 #endif

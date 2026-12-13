@@ -856,7 +856,8 @@ dump_hex_printable(
      *---------------
      *  68 bytes
      */
-    static const char s_xdig[16] = "0123456789ABCDEF";
+    static const char s_xdig[16] = {
+        '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 
     char lbuf[68];
     int ch, rowlen;
@@ -4239,7 +4240,7 @@ digest_alg_works(
     const size_t pay_len = MIN_V4_PKT_LEN;
     void* vp_pkt;
     pay_u* pp_pkt;
-    int i;
+    size_t i;
     const u_char* secret;
     size_t secret_len;
     int nid;
@@ -4247,7 +4248,7 @@ digest_alg_works(
     bool works;
 
     /* Auth'd NTP packet sizes must be a multiple of 4 */
-    DEBUG_REQUIRE(0 == sizeof(test_pkt) % sizeof(u_int32));
+    DEBUG_REQUIRE(0U == sizeof(test_pkt) % sizeof(u_int32));
     vp_pkt = test_pkt;
     pp_pkt = vp_pkt;
 

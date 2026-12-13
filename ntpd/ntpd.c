@@ -1777,8 +1777,13 @@ int ntpdmain(
         }
 #endif /* HAVE_DNSREGISTRATION */
     }
+    /* The event loop never exits. */
+#if defined(_MSC_VER)
+    __assume(0);
+#else
     UNBLOCK_IO_AND_ALARM();
     return 1;
+#endif
 }
 #endif /* !SIM */
 

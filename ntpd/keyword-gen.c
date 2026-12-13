@@ -788,7 +788,7 @@ void populate_symb(
     }
 
     while (NULL != fgets(line, sizeof(line), yh))
-        if (2 == sscanf(line, "#define %s %d", name, &token) && ('T' == name[0U]) && ('_' == name[1U]) && (token >= 0) && (token < COUNTOF(symb)))
+        if (2 == sscanf(line, "#define %s %d", name, &token) && ('T' == name[0U]) && ('_' == name[1U]) && (token >= 0) && ((size_t)token < COUNTOF(symb)))
         {
 
             symb[token] = estrdup(name);

@@ -2025,7 +2025,7 @@ void refclock_vformat_lcode(
     {
         len = 0;
     }
-    else if (len >= sizeof(pp->a_lastcode))
+    else if ((size_t)len >= sizeof(pp->a_lastcode))
     {
         len = sizeof(pp->a_lastcode) - 1;
     }

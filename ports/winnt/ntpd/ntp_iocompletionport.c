@@ -1205,7 +1205,7 @@ st_copy_start:
      */
     if (!eol)
     {
-        if (obuf->recv_length < sizeof(obuf->recv_buffer))
+        if ((size_t)obuf->recv_length < sizeof(obuf->recv_buffer))
         {
             goto st_read_more;
         }
@@ -1765,7 +1765,7 @@ OnSocketRecv(
      */
     if (buff)
     {
-        INSIST(buff->recv_srcadr_len <= sizeof(buff->recv_srcadr));
+        INSIST((size_t)buff->recv_srcadr_len <= sizeof(buff->recv_srcadr));
         DPRINTF(4, ("%sfd %d %s recv packet mode is %d\n",
                     (MODE_BROADCAST == get_packet_mode(buff))
                         ? " **** Broadcast "

@@ -3275,7 +3275,7 @@ attrtopsl(
     u_int psmax = 1 << (log2_poll - 1);
     u_int32 qmsk;
 
-    DEBUG_INSIST(pao >= 0 && pao < COUNTOF(psl));
+    DEBUG_INSIST((pao >= 0) && ((size_t)pao < COUNTOF(psl)));
 
     if (lower > psmax)
     {

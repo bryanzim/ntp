@@ -561,7 +561,8 @@ int ntp_set_tod(
 
 char* getpass(const char* prompt)
 {
-    int c, i;
+    int c;
+    size_t i;
     static char password[32U];
 
     fprintf(stderr, "%s", prompt);
