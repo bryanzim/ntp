@@ -42,6 +42,8 @@ include(NtpSources)
 
 option(LINK_STATIC_RUNTIME "Link the static MSVC CRT (MT/MTd)" ON)
 
+set(CMAKE_C_STANDARD 23)
+set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:ProgramDatabase>")
@@ -106,7 +108,6 @@ add_compile_options(
     /wd4244
     /GF
     /Gy
-    $<$<COMPILE_LANGUAGE:C>:/std:clatest>
 )
 if(CMAKE_C_COMPILER_ID STREQUAL "Clang")
     add_compile_options(
